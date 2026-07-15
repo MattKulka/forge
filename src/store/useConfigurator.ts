@@ -114,17 +114,16 @@ function initialCategory(): string {
 const THEME_STORAGE_KEY = 'forge-theme'
 
 /**
- * Initial UI theme. A DEV `?theme=` override lets headless screenshot tooling
- * capture the light UI; otherwise we restore the last persisted choice, falling
- * back to dark. Kept in sync with the early inline script in `index.html`, which
- * sets the `dark` class before first paint to avoid a flash.
+ * Initial UI theme, resolved as: `?theme=` query override → persisted choice →
+ * dark. The query override is honoured in both dev and production so it stays
+ * consistent with the early inline script in `index.html` (which sets the `dark`
+ * class before first paint from the same precedence) — a production `?theme=`
+ * deep link therefore themes correctly with no flash.
  */
-function initialTheme(): Theme {
+export function initialTheme(): Theme {
   if (typeof window === 'undefined') return 'dark'
-  if (import.meta.env.DEV) {
-    const q = new URLSearchParams(window.location.search).get('theme')
-    if (q === 'light' || q === 'dark') return q
-  }
+  const q = new URLSearchParams(window.location.search).get('theme')
+  if (q === 'light' || q === 'dark') return q
   try {
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY)
     if (stored === 'light' || stored === 'dark') return stored

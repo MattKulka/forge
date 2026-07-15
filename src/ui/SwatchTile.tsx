@@ -1,25 +1,19 @@
 /**
  * A labelled colourway swatch: a rounded tile split diagonally into the base and
- * accent keycap colours, with the name beneath. Purely presentational — the
- * caller owns selection state and the `onClick` handler.
+ * accent keycap colours, with the name beneath. Purely presentational — it is
+ * rendered inside a {@link RadioGroup} `role="radio"` button, which owns
+ * selection state, focus and keyboard handling.
  */
-export interface SwatchButtonProps {
+export interface SwatchTileProps {
   name: string
   baseColor: string
   accentColor: string
   active: boolean
-  onClick: () => void
 }
 
-export function SwatchButton({ name, baseColor, accentColor, active, onClick }: SwatchButtonProps) {
+export function SwatchTile({ name, baseColor, accentColor, active }: SwatchTileProps) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      title={name}
-      className="group flex cursor-pointer flex-col items-center gap-1.5 rounded-lg p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-white dark:focus-visible:ring-offset-black/60"
-    >
+    <span className="group flex flex-col items-center gap-1.5">
       <span
         aria-hidden
         className={`h-10 w-10 rounded-md ring-1 transition ${
@@ -38,6 +32,6 @@ export function SwatchButton({ name, baseColor, accentColor, active, onClick }: 
       >
         {name}
       </span>
-    </button>
+    </span>
   )
 }

@@ -137,9 +137,9 @@ function RendererBridge() {
 
 export function Scene() {
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full w-full touch-none">
       <Canvas
-        className="h-full w-full"
+        className="h-full w-full touch-none"
         shadows
         dpr={[1, 2]}
         gl={{ antialias: true, preserveDrawingBuffer: true }}

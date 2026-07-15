@@ -11,7 +11,8 @@ import { OptionButtons } from './OptionButtons'
 import { OptionGroup } from './OptionGroup'
 import { PresetPicker } from './PresetPicker'
 import { PriceTag } from './PriceTag'
-import { SwatchButton } from './SwatchButton'
+import { RadioGroup } from './RadioGroup'
+import { SwatchTile } from './SwatchTile'
 import { ThemeToggle } from './ThemeToggle'
 
 /**
@@ -60,18 +61,27 @@ function ConfigSections() {
         hint="Base and accent keycap colours."
         onActivate={() => setActiveCategory('keycaps')}
       >
-        <div className="grid grid-cols-5 gap-1" role="group" aria-label="Keycap colourway">
-          {COLORWAY_LIST.map((colorway) => (
-            <SwatchButton
-              key={colorway.id}
+        <RadioGroup
+          ariaLabel="Keycap colourway"
+          items={COLORWAY_LIST}
+          value={colorwayId}
+          onChange={setColorway}
+          className="grid gap-1"
+          // Columns derived from the option count, so the grid can never mis-wrap
+          // when a colourway is added or removed.
+          style={{ gridTemplateColumns: `repeat(${COLORWAY_LIST.length}, minmax(0, 1fr))` }}
+          optionClassName={() =>
+            'rounded-lg p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-white dark:focus-visible:ring-offset-black/60'
+          }
+          renderOption={(colorway, active) => (
+            <SwatchTile
               name={colorway.name}
               baseColor={colorway.baseColor}
               accentColor={colorway.accentColor}
-              active={colorway.id === colorwayId}
-              onClick={() => setColorway(colorway.id)}
+              active={active}
             />
-          ))}
-        </div>
+          )}
+        />
       </OptionGroup>
 
       <OptionGroup
