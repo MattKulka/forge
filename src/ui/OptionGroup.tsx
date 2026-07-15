@@ -7,13 +7,22 @@ export interface OptionGroupProps {
   hint?: string
   /** Optional trailing content (e.g. the current value), right-aligned. */
   aside?: ReactNode
+  /**
+   * Fired when the user focuses or interacts with this section, so the panel can
+   * set the active configurator category (which drives the camera framing).
+   */
+  onActivate?: () => void
   children: ReactNode
 }
 
 /** A labelled section of the config panel. */
-export function OptionGroup({ label, hint, aside, children }: OptionGroupProps) {
+export function OptionGroup({ label, hint, aside, onActivate, children }: OptionGroupProps) {
   return (
-    <section className="flex flex-col gap-3">
+    <section
+      className="flex flex-col gap-3"
+      onFocusCapture={onActivate}
+      onPointerDownCapture={onActivate}
+    >
       <header className="flex items-baseline justify-between gap-3">
         <div className="flex flex-col gap-0.5">
           <h3 className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-white/50">

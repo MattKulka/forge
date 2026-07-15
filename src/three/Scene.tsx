@@ -5,7 +5,9 @@ import { useShallow } from 'zustand/react/shallow'
 import { CameraRig } from './CameraRig'
 import { Keyboard } from './Keyboard'
 import { Loader } from './Loader'
+import { useEasedKeyboardConfig } from './useEasedKeyboardConfig'
 import { selectKeyboardConfig, useConfigurator } from '../store/useConfigurator'
+import { useReducedMotion } from '../hooks/useReducedMotion'
 
 /**
  * Studio lighting environment built entirely from Lightformers (no runtime HDRI
@@ -85,8 +87,12 @@ function Lights() {
  */
 function ConfiguredKeyboard() {
   // `useShallow` shallow-compares the derived config, so only an actual
-  // material/colour/switch/layout change re-renders the keyboard.
-  const config = useConfigurator(useShallow(selectKeyboardConfig))
+  // material/colour/switch/layout change updates the target.
+  const target = useConfigurator(useShallow(selectKeyboardConfig))
+  const reducedMotion = useReducedMotion()
+  // Colours + material params ease toward the target so preset swaps melt into
+  // place; layout (geometry) still swaps instantly.
+  const config = useEasedKeyboardConfig(target, reducedMotion)
   return <Keyboard config={config} />
 }
 

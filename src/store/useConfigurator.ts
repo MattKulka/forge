@@ -68,6 +68,19 @@ function initialSelection(): Pick<
   if (!import.meta.env.DEV || typeof window === 'undefined') return base
 
   const params = new URLSearchParams(window.location.search)
+
+  // `?preset=` seeds the whole build (screenshot end-states); individual params
+  // below still override it.
+  const presetId = params.get('preset')
+  const preset = presetId ? PRESETS.find((p) => p.id === presetId) : undefined
+  if (preset) {
+    base.caseColor = preset.selection.caseColor
+    base.caseMaterialId = preset.selection.caseMaterial
+    base.colorwayId = preset.selection.colorway
+    base.switchTypeId = preset.selection.switchType
+    base.layout = preset.selection.layout
+  }
+
   const layout = params.get('layout')
   const colorway = params.get('colorway')
   const switchType = params.get('switch')
@@ -85,9 +98,17 @@ function initialSelection(): Pick<
   }
 }
 
+/** DEV-only `?category=` override so screenshots can capture a camera framing. */
+function initialCategory(): string {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return 'case'
+  const category = new URLSearchParams(window.location.search).get('category')
+  const allowed = ['case', 'keycaps', 'switch', 'layout', 'presets']
+  return category && allowed.includes(category) ? category : 'case'
+}
+
 export const useConfigurator = create<ConfiguratorState>((set) => ({
   ...initialSelection(),
-  activeCategory: 'case',
+  activeCategory: initialCategory(),
   theme: 'dark',
 
   setCaseColor: (caseColor) => set({ caseColor }),

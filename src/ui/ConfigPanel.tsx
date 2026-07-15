@@ -6,18 +6,16 @@ import { ColorControl } from './ColorControl'
 import { MaterialControl } from './MaterialControl'
 import { OptionButtons } from './OptionButtons'
 import { OptionGroup } from './OptionGroup'
+import { PresetPicker } from './PresetPicker'
+import { PriceTag } from './PriceTag'
 import { SwatchButton } from './SwatchButton'
-
-const currency = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 0,
-})
 
 /**
  * The configurator side panel: a fixed, glassy column overlaid on the 3D scene.
- * Holds the case colour/material, keycap colourway, switch type and layout
- * controls plus a live price footer. Mounts with a Framer Motion slide/fade.
+ * Holds preset builds, the case colour/material, keycap colourway, switch type
+ * and layout controls plus a live (animated) price footer. Interacting with a
+ * section sets the active category, which re-frames the camera on that part of
+ * the board. Mounts with a Framer Motion slide/fade.
  */
 export function ConfigPanel() {
   const reduced = useReducedMotion()
@@ -28,6 +26,7 @@ export function ConfigPanel() {
   const setSwitchType = useConfigurator((s) => s.setSwitchType)
   const layout = useConfigurator((s) => s.layout)
   const setLayout = useConfigurator((s) => s.setLayout)
+  const setActiveCategory = useConfigurator((s) => s.setActiveCategory)
 
   return (
     <motion.aside
@@ -45,15 +44,35 @@ export function ConfigPanel() {
       </header>
 
       <div className="flex flex-1 flex-col gap-7 overflow-y-auto px-6 py-6">
-        <OptionGroup label="Case colour" hint="Pick a preset or dial in your own.">
+        <OptionGroup
+          label="Presets"
+          hint="Curated full builds — one click applies everything."
+          onActivate={() => setActiveCategory('presets')}
+        >
+          <PresetPicker />
+        </OptionGroup>
+
+        <OptionGroup
+          label="Case colour"
+          hint="Pick a preset or dial in your own."
+          onActivate={() => setActiveCategory('case')}
+        >
           <ColorControl />
         </OptionGroup>
 
-        <OptionGroup label="Case material" hint="Changes how the shell catches light.">
+        <OptionGroup
+          label="Case material"
+          hint="Changes how the shell catches light."
+          onActivate={() => setActiveCategory('case')}
+        >
           <MaterialControl />
         </OptionGroup>
 
-        <OptionGroup label="Keycap colourway" hint="Base and accent keycap colours.">
+        <OptionGroup
+          label="Keycap colourway"
+          hint="Base and accent keycap colours."
+          onActivate={() => setActiveCategory('keycaps')}
+        >
           <div className="grid grid-cols-5 gap-1" role="group" aria-label="Keycap colourway">
             {COLORWAY_LIST.map((colorway) => (
               <SwatchButton
@@ -68,7 +87,11 @@ export function ConfigPanel() {
           </div>
         </OptionGroup>
 
-        <OptionGroup label="Switch type" hint="Sets the feel — and the board's accent glow.">
+        <OptionGroup
+          label="Switch type"
+          hint="Sets the feel — and the board's accent glow."
+          onActivate={() => setActiveCategory('switch')}
+        >
           <OptionButtons
             ariaLabel="Switch type"
             items={SWITCH_TYPE_LIST.map((s) => ({ id: s.id, name: s.name, swatch: s.accentColor }))}
@@ -77,7 +100,11 @@ export function ConfigPanel() {
           />
         </OptionGroup>
 
-        <OptionGroup label="Layout" hint="Board size — swaps live in the scene.">
+        <OptionGroup
+          label="Layout"
+          hint="Board size — swaps live in the scene."
+          onActivate={() => setActiveCategory('layout')}
+        >
           <OptionButtons
             ariaLabel="Layout"
             columns={3}
@@ -90,9 +117,7 @@ export function ConfigPanel() {
 
       <footer className="flex items-center justify-between border-t border-white/10 px-6 py-5">
         <span className="text-xs uppercase tracking-[0.16em] text-white/40">Est. price</span>
-        <span className="text-xl font-semibold tabular-nums text-white">
-          {currency.format(price)}
-        </span>
+        <PriceTag price={price} />
       </footer>
     </motion.aside>
   )
