@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { PRESETS, SWITCH_TYPES, type SwitchTypeId } from '../config/options'
 import { deriveKeyboardConfig, useConfigurator } from './useConfigurator'
+
+const INITIAL_STATE = useConfigurator.getState()
 
 const BASE_INPUT = {
   caseColor: '#17181c',
@@ -27,6 +29,11 @@ describe('deriveKeyboardConfig', () => {
 })
 
 describe('applyPreset', () => {
+  beforeEach(() => {
+    // Reset the shared store singleton so tests don't depend on ordering.
+    useConfigurator.setState(INITIAL_STATE, true)
+  })
+
   it('replaces every selection slice with the preset', () => {
     const preset = PRESETS[0]
     useConfigurator.getState().applyPreset(preset.id)

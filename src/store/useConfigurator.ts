@@ -76,9 +76,11 @@ function initialSelection(): Pick<
 
   return {
     caseColor: caseColor && /^#[0-9a-f]{6}$/i.test(caseColor) ? caseColor : base.caseColor,
-    caseMaterialId: material && material in CASE_MATERIALS ? (material as CaseMaterialId) : base.caseMaterialId,
-    colorwayId: colorway && colorway in COLORWAYS ? (colorway as ColorwayId) : base.colorwayId,
-    switchTypeId: switchType && switchType in SWITCH_TYPES ? (switchType as SwitchTypeId) : base.switchTypeId,
+    caseMaterialId:
+      material && Object.hasOwn(CASE_MATERIALS, material) ? (material as CaseMaterialId) : base.caseMaterialId,
+    colorwayId: colorway && Object.hasOwn(COLORWAYS, colorway) ? (colorway as ColorwayId) : base.colorwayId,
+    switchTypeId:
+      switchType && Object.hasOwn(SWITCH_TYPES, switchType) ? (switchType as SwitchTypeId) : base.switchTypeId,
     layout: layout === 'sixty' || layout === 'tkl' || layout === 'full' ? layout : base.layout,
   }
 }
