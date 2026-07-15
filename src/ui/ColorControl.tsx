@@ -23,7 +23,7 @@ export function ColorControl() {
       <div className="flex items-center gap-3">
         <label
           htmlFor={inputId}
-          className="relative h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-lg ring-1 ring-white/15 transition hover:ring-white/30"
+          className="relative h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-lg ring-1 ring-black/15 transition hover:ring-black/30 dark:ring-white/15 dark:hover:ring-white/30"
           style={{ backgroundColor: caseColor }}
         >
           <input
@@ -35,10 +35,15 @@ export function ColorControl() {
           />
         </label>
         <div className="flex flex-col">
-          <label htmlFor={inputId} className="cursor-pointer text-sm text-white/80">
+          <label
+            htmlFor={inputId}
+            className="cursor-pointer text-sm text-zinc-700 dark:text-white/80"
+          >
             Custom colour
           </label>
-          <span className="font-mono text-xs uppercase text-white/40">{current}</span>
+          <span className="font-mono text-xs uppercase text-zinc-500 dark:text-white/40">
+            {current}
+          </span>
         </div>
       </div>
 
@@ -52,10 +57,10 @@ export function ColorControl() {
               onClick={() => setCaseColor(preset.color)}
               aria-pressed={active}
               title={preset.name}
-              className={`h-8 w-8 rounded-md ring-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/60 ${
+              className={`h-8 w-8 rounded-md ring-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-white dark:focus-visible:ring-offset-black/60 ${
                 active
-                  ? 'ring-2 ring-white'
-                  : 'ring-white/15 hover:ring-white/40'
+                  ? 'ring-2 ring-zinc-900 dark:ring-white'
+                  : 'ring-black/15 hover:ring-black/40 dark:ring-white/15 dark:hover:ring-white/40'
               }`}
               style={{ backgroundColor: preset.color }}
             >

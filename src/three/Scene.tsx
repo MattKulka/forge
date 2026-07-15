@@ -1,11 +1,12 @@
-import { Suspense } from 'react'
-import { Canvas, type RootState } from '@react-three/fiber'
+import { Suspense, useEffect } from 'react'
+import { Canvas, type RootState, useThree } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
 import { useShallow } from 'zustand/react/shallow'
 import { CameraRig } from './CameraRig'
 import { Keyboard } from './Keyboard'
 import { Loader } from './Loader'
 import { useEasedKeyboardConfig } from './useEasedKeyboardConfig'
+import { useRenderer } from './rendererStore'
 import { selectKeyboardConfig, useConfigurator } from '../store/useConfigurator'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 
@@ -50,8 +51,20 @@ function StudioEnvironment() {
         color="#ffffff"
       />
       {/* Subtle accent glints. */}
-      <Lightformer form="ring" intensity={1.4} position={[-3, 1, -4]} scale={[2, 2, 1]} color="#8ab4ff" />
-      <Lightformer form="ring" intensity={1.2} position={[4, 1, -3]} scale={[2, 2, 1]} color="#ffb28a" />
+      <Lightformer
+        form="ring"
+        intensity={1.4}
+        position={[-3, 1, -4]}
+        scale={[2, 2, 1]}
+        color="#8ab4ff"
+      />
+      <Lightformer
+        form="ring"
+        intensity={1.2}
+        position={[4, 1, -3]}
+        scale={[2, 2, 1]}
+        color="#ffb28a"
+      />
     </Environment>
   )
 }
@@ -103,6 +116,25 @@ function onCreated(state: RootState) {
   }
 }
 
+/**
+ * Publishes a live `{ gl, scene, camera }` handle to the {@link useRenderer}
+ * store so DOM UI outside the Canvas (the export button) can capture a
+ * screenshot. Runs in both DEV and production (unlike `window.__r3f`).
+ */
+function RendererBridge() {
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  const camera = useThree((s) => s.camera)
+  const setHandle = useRenderer((s) => s.setHandle)
+
+  useEffect(() => {
+    setHandle({ gl, scene, camera })
+    return () => setHandle(null)
+  }, [gl, scene, camera, setHandle])
+
+  return null
+}
+
 export function Scene() {
   return (
     <div className="relative h-full w-full">
@@ -130,10 +162,16 @@ export function Scene() {
           {/* Glossy studio floor that catches the environment reflections. */}
           <mesh rotation-x={-Math.PI / 2} position={[0, 0, 0]}>
             <planeGeometry args={[60, 60]} />
-            <meshStandardMaterial color="#0c0c0e" roughness={0.55} metalness={0.35} envMapIntensity={0.4} />
+            <meshStandardMaterial
+              color="#0c0c0e"
+              roughness={0.55}
+              metalness={0.35}
+              envMapIntensity={0.4}
+            />
           </mesh>
         </Suspense>
         <CameraRig />
+        <RendererBridge />
       </Canvas>
       <Loader />
     </div>

@@ -90,10 +90,15 @@ function initialSelection(): Pick<
   return {
     caseColor: caseColor && /^#[0-9a-f]{6}$/i.test(caseColor) ? caseColor : base.caseColor,
     caseMaterialId:
-      material && Object.hasOwn(CASE_MATERIALS, material) ? (material as CaseMaterialId) : base.caseMaterialId,
-    colorwayId: colorway && Object.hasOwn(COLORWAYS, colorway) ? (colorway as ColorwayId) : base.colorwayId,
+      material && Object.hasOwn(CASE_MATERIALS, material)
+        ? (material as CaseMaterialId)
+        : base.caseMaterialId,
+    colorwayId:
+      colorway && Object.hasOwn(COLORWAYS, colorway) ? (colorway as ColorwayId) : base.colorwayId,
     switchTypeId:
-      switchType && Object.hasOwn(SWITCH_TYPES, switchType) ? (switchType as SwitchTypeId) : base.switchTypeId,
+      switchType && Object.hasOwn(SWITCH_TYPES, switchType)
+        ? (switchType as SwitchTypeId)
+        : base.switchTypeId,
     layout: layout === 'sixty' || layout === 'tkl' || layout === 'full' ? layout : base.layout,
   }
 }
@@ -106,10 +111,33 @@ function initialCategory(): string {
   return category && allowed.includes(category) ? category : 'case'
 }
 
+const THEME_STORAGE_KEY = 'forge-theme'
+
+/**
+ * Initial UI theme. A DEV `?theme=` override lets headless screenshot tooling
+ * capture the light UI; otherwise we restore the last persisted choice, falling
+ * back to dark. Kept in sync with the early inline script in `index.html`, which
+ * sets the `dark` class before first paint to avoid a flash.
+ */
+function initialTheme(): Theme {
+  if (typeof window === 'undefined') return 'dark'
+  if (import.meta.env.DEV) {
+    const q = new URLSearchParams(window.location.search).get('theme')
+    if (q === 'light' || q === 'dark') return q
+  }
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY)
+    if (stored === 'light' || stored === 'dark') return stored
+  } catch {
+    // Ignore storage access errors (private mode, disabled cookies).
+  }
+  return 'dark'
+}
+
 export const useConfigurator = create<ConfiguratorState>((set) => ({
   ...initialSelection(),
   activeCategory: initialCategory(),
-  theme: 'dark',
+  theme: initialTheme(),
 
   setCaseColor: (caseColor) => set({ caseColor }),
   setCaseMaterial: (caseMaterialId) => set({ caseMaterialId }),

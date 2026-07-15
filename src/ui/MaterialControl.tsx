@@ -28,10 +28,10 @@ export function MaterialControl() {
           <label
             key={material.id}
             htmlFor={id}
-            className={`flex cursor-pointer flex-col gap-0.5 rounded-lg border px-3 py-2.5 transition focus-within:ring-2 focus-within:ring-white focus-within:ring-offset-2 focus-within:ring-offset-black/60 ${
+            className={`flex cursor-pointer flex-col gap-0.5 rounded-lg border px-3 py-2.5 transition focus-within:ring-2 focus-within:ring-zinc-900 focus-within:ring-offset-2 focus-within:ring-offset-white dark:focus-within:ring-white dark:focus-within:ring-offset-black/60 ${
               active
-                ? 'border-white/70 bg-white/10'
-                : 'border-white/10 bg-white/[0.03] hover:border-white/30 hover:bg-white/[0.06]'
+                ? 'border-zinc-900/70 bg-black/[0.06] dark:border-white/70 dark:bg-white/10'
+                : 'border-black/10 bg-black/[0.02] hover:border-black/25 hover:bg-black/[0.05] dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-white/30 dark:hover:bg-white/[0.06]'
             }`}
           >
             <input
@@ -43,8 +43,10 @@ export function MaterialControl() {
               onChange={() => setCaseMaterial(material.id)}
               className="sr-only"
             />
-            <span className="text-sm font-medium text-white/90">{material.name}</span>
-            <span className="text-[0.68rem] leading-tight text-white/40">
+            <span className="text-sm font-medium text-zinc-800 dark:text-white/90">
+              {material.name}
+            </span>
+            <span className="text-[0.68rem] leading-tight text-zinc-500 dark:text-white/40">
               {MATERIAL_BLURB[material.id]}
             </span>
           </label>

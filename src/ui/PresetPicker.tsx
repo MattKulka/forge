@@ -40,10 +40,10 @@ export function PresetPicker() {
             }}
             aria-pressed={active}
             title={preset.description}
-            className={`group flex cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/60 ${
+            className={`group flex cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-white dark:focus-visible:ring-offset-black/60 ${
               active
-                ? 'border-white/70 bg-white/10'
-                : 'border-white/10 bg-white/[0.03] hover:border-white/30 hover:bg-white/[0.06]'
+                ? 'border-zinc-900/70 bg-black/[0.06] dark:border-white/70 dark:bg-white/10'
+                : 'border-black/10 bg-black/[0.02] hover:border-black/25 hover:bg-black/[0.05] dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-white/30 dark:hover:bg-white/[0.06]'
             }`}
           >
             <span
@@ -55,7 +55,7 @@ export function PresetPicker() {
             />
             <span
               className={`px-2 py-1.5 text-xs font-medium ${
-                active ? 'text-white' : 'text-white/70'
+                active ? 'text-zinc-900 dark:text-white' : 'text-zinc-600 dark:text-white/70'
               }`}
             >
               {preset.name}
