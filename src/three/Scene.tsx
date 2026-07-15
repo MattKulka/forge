@@ -1,30 +1,121 @@
-import { useRef } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
-import type { Mesh } from 'three'
+import { Suspense } from 'react'
+import { Canvas, type RootState } from '@react-three/fiber'
+import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
+import { CameraRig } from './CameraRig'
+import { Keyboard } from './Keyboard'
+import { Loader } from './Loader'
 
-function SpinningBox() {
-  const meshRef = useRef<Mesh>(null)
-
-  useFrame((_, delta) => {
-    if (!meshRef.current) return
-    meshRef.current.rotation.x += delta * 0.4
-    meshRef.current.rotation.y += delta * 0.6
-  })
-
+/**
+ * Studio lighting environment built entirely from Lightformers (no runtime HDRI
+ * fetch, so it is deterministic and works offline). The soft rectangular
+ * softboxes are what produce the premium reflections on the case and keycaps.
+ */
+function StudioEnvironment() {
   return (
-    <mesh ref={meshRef}>
-      <boxGeometry args={[1.5, 1.5, 1.5]} />
-      <meshStandardMaterial color="#c084fc" metalness={0.3} roughness={0.4} />
-    </mesh>
+    <Environment resolution={256}>
+      {/* Broad soft ceiling fill. */}
+      <Lightformer
+        intensity={1.1}
+        rotation-x={Math.PI / 2}
+        position={[0, 6, 0]}
+        scale={[12, 12, 1]}
+        color="#ffffff"
+      />
+      {/* Warm key softbox, front-left. */}
+      <Lightformer
+        form="rect"
+        intensity={3.2}
+        position={[-5, 3, 4]}
+        scale={[4, 5, 1]}
+        color="#fff2e6"
+      />
+      {/* Cool fill softbox, front-right. */}
+      <Lightformer
+        form="rect"
+        intensity={2.2}
+        position={[5, 2.5, 3]}
+        scale={[4, 5, 1]}
+        color="#e8f0ff"
+      />
+      {/* Bright rim strip behind, for edge highlights. */}
+      <Lightformer
+        form="rect"
+        intensity={3}
+        position={[0, 4, -6]}
+        scale={[8, 2, 1]}
+        color="#ffffff"
+      />
+      {/* Subtle accent glints. */}
+      <Lightformer form="ring" intensity={1.4} position={[-3, 1, -4]} scale={[2, 2, 1]} color="#8ab4ff" />
+      <Lightformer form="ring" intensity={1.2} position={[4, 1, -3]} scale={[2, 2, 1]} color="#ffb28a" />
+    </Environment>
   )
+}
+
+function Lights() {
+  return (
+    <>
+      <ambientLight intensity={0.15} />
+      <directionalLight
+        position={[4, 7, 4]}
+        intensity={1.7}
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.02}
+        shadow-camera-near={0.5}
+        shadow-camera-far={20}
+        shadow-camera-left={-5}
+        shadow-camera-right={5}
+        shadow-camera-top={5}
+        shadow-camera-bottom={-5}
+      />
+      <directionalLight position={[-6, 3, 2]} intensity={0.45} color="#cfe0ff" />
+      <directionalLight position={[0, 4, -6]} intensity={0.8} color="#ffffff" />
+    </>
+  )
+}
+
+function onCreated(state: RootState) {
+  state.gl.toneMappingExposure = 1.22
+  if (import.meta.env.DEV) {
+    ;(window as unknown as { __r3f?: RootState }).__r3f = state
+  }
 }
 
 export function Scene() {
   return (
-    <Canvas className="h-full w-full" camera={{ position: [3, 3, 3], fov: 50 }}>
-      <ambientLight intensity={0.4} />
-      <directionalLight position={[5, 5, 5]} intensity={1.2} />
-      <SpinningBox />
-    </Canvas>
+    <div className="relative h-full w-full">
+      <Canvas
+        className="h-full w-full"
+        shadows
+        dpr={[1, 2]}
+        gl={{ antialias: true, preserveDrawingBuffer: true }}
+        camera={{ position: [3.1, 2.1, 3.7], fov: 42 }}
+        onCreated={onCreated}
+      >
+        <Suspense fallback={null}>
+          <StudioEnvironment />
+          <Lights />
+          <Keyboard />
+          <ContactShadows
+            position={[0, 0.001, 0]}
+            scale={9}
+            opacity={0.55}
+            blur={2.6}
+            far={4}
+            resolution={1024}
+            color="#000000"
+          />
+          {/* Glossy studio floor that catches the environment reflections. */}
+          <mesh rotation-x={-Math.PI / 2} position={[0, 0, 0]}>
+            <planeGeometry args={[60, 60]} />
+            <meshStandardMaterial color="#0c0c0e" roughness={0.55} metalness={0.35} envMapIntensity={0.4} />
+          </mesh>
+        </Suspense>
+        <CameraRig />
+      </Canvas>
+      <Loader />
+    </div>
   )
 }
