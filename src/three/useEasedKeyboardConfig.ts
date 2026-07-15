@@ -44,9 +44,10 @@ function hexToRgb(hex: string): Rgb {
   return [(num >> 16) & 0xff, (num >> 8) & 0xff, num & 0xff]
 }
 
+const clampByte = (v: number) => Math.max(0, Math.min(255, Math.round(v)))
+
 function rgbToHex([r, g, b]: Rgb): string {
-  const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)))
-  return `#${((clamp(r) << 16) | (clamp(g) << 8) | clamp(b)).toString(16).padStart(6, '0')}`
+  return `#${((clampByte(r) << 16) | (clampByte(g) << 8) | clampByte(b)).toString(16).padStart(6, '0')}`
 }
 
 function bufferFrom(config: KeyboardConfig): Buffer {

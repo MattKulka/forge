@@ -39,11 +39,13 @@ export function PriceTag({ price }: PriceTagProps) {
   }, [price, reducedMotion, count])
 
   return (
-    <motion.span
-      className="text-xl font-semibold tabular-nums text-white"
-      aria-live="polite"
-    >
-      {text}
-    </motion.span>
+    <span className="text-xl font-semibold tabular-nums text-white">
+      {/* The rolling value is decorative; screen readers announce only the
+          settled price via the visually-hidden live region below. */}
+      <motion.span aria-hidden>{text}</motion.span>
+      <span className="sr-only" aria-live="polite">
+        {format(price)}
+      </span>
+    </span>
   )
 }

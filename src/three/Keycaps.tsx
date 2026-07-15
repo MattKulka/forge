@@ -37,14 +37,20 @@ export function Keycaps({ layout, baseColor, accentColor, material }: KeycapsPro
   const geometry = useMemo(() => createKeycapGeometry(), [])
   const keys = useMemo(() => getLayout(layout), [layout])
   const bounds = useMemo(() => getLayoutBounds(layout), [layout])
+  // Reused scratch objects so the per-frame color easing (colorway/preset tweens)
+  // never allocates a Matrix4/Color on the hot path.
+  const matrixRef = useRef(new Matrix4())
+  const baseColorRef = useRef(new Color())
+  const accentColorRef = useRef(new Color())
 
+  // Geometry: rewrite instance matrices + draw count only when the layout changes.
+  // Kept separate from color so a color tween doesn't rewrite every matrix or
+  // recompute the bounding sphere each frame.
   useLayoutEffect(() => {
     const mesh = meshRef.current
     if (!mesh) return
 
-    const matrix = new Matrix4()
-    const base = new Color(baseColor)
-    const accent = new Color(accentColor)
+    const matrix = matrixRef.current
     const centerX = bounds.width / 2
     const centerZ = ((bounds.rows - 1) * ROW_PITCH) / 2
 
@@ -54,16 +60,29 @@ export function Keycaps({ layout, baseColor, accentColor, material }: KeycapsPro
       matrix.makeScale(key.w, 1, 1)
       matrix.setPosition(x, 0, z)
       mesh.setMatrixAt(i, matrix)
-      mesh.setColorAt(i, key.accent ? accent : base)
     })
 
     // Only draw the instances this layout actually fills.
     mesh.count = keys.length
     mesh.instanceMatrix.needsUpdate = true
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
     // Instances moved, so refresh the bounding sphere for correct frustum culling.
     mesh.computeBoundingSphere()
-  }, [keys, bounds, baseColor, accentColor])
+  }, [keys, bounds])
+
+  // Color: only rewrite per-instance colors when the colorway changes. This runs
+  // every frame during an eased colorway/preset transition, so it does no matrix
+  // work and allocates nothing.
+  useLayoutEffect(() => {
+    const mesh = meshRef.current
+    if (!mesh) return
+
+    const base = baseColorRef.current.set(baseColor)
+    const accent = accentColorRef.current.set(accentColor)
+    keys.forEach((key, i) => {
+      mesh.setColorAt(i, key.accent ? accent : base)
+    })
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+  }, [keys, baseColor, accentColor])
 
   return (
     <instancedMesh
