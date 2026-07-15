@@ -203,6 +203,10 @@ function MobileSheet() {
         const goExpand =
           info.velocity.y < -400 ? true : info.velocity.y > 400 ? false : y.get() < collapsedY / 2
         setExpanded(goExpand)
+        // Snap to the detent imperatively: a sub-threshold drag leaves `expanded`
+        // unchanged, so the state-keyed effect wouldn't re-run and the sheet would
+        // rest wherever the drag ended. Always animate to the resolved target.
+        animate(y, goExpand ? 0 : collapsedY, { type: 'spring', stiffness: 320, damping: 36 })
       }}
       aria-label="Keyboard configurator"
       className="pointer-events-auto fixed inset-x-0 bottom-0 z-10 flex max-h-[85vh] flex-col rounded-t-3xl border-t border-black/10 bg-white/80 shadow-2xl shadow-black/20 backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/85 dark:shadow-black/60"

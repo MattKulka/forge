@@ -12,7 +12,12 @@ export function isWebGLAvailable(): boolean {
       canvas.getContext('webgl2') ||
       canvas.getContext('webgl') ||
       canvas.getContext('experimental-webgl')
-    return gl != null
+    if (gl == null) return false
+    // Release the probe context so we don't hold a second live GL context
+    // alongside the real Canvas on context-limited browsers.
+    const webgl = gl as WebGLRenderingContext
+    webgl.getExtension?.('WEBGL_lose_context')?.loseContext()
+    return true
   } catch {
     return false
   }
