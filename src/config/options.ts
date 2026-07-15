@@ -87,37 +87,58 @@ export const CASE_COLOR_PRESETS: readonly CaseColorPreset[] = [
 
 // --- Keycap colourways -------------------------------------------------------
 
+export type ColorwayId = 'graphite' | 'nautilus' | 'botanical' | 'ember' | 'lilac'
+
 export interface Colorway {
-  id: string
+  id: ColorwayId
   name: string
   baseColor: string
   accentColor: string
   priceDelta: number
 }
 
-export const COLORWAYS: readonly Colorway[] = [
-  { id: 'graphite', name: 'Graphite', baseColor: '#dcdae1', accentColor: '#ff6b4a', priceDelta: 0 },
-  { id: 'nautilus', name: 'Nautilus', baseColor: '#e9ecef', accentColor: '#2f6f8f', priceDelta: 18 },
-  { id: 'botanical', name: 'Botanical', baseColor: '#eae7dc', accentColor: '#5a7d4f', priceDelta: 18 },
-  { id: 'ember', name: 'Ember', baseColor: '#211f22', accentColor: '#ffb23e', priceDelta: 22 },
-  { id: 'lilac', name: 'Lilac', baseColor: '#e7e2ef', accentColor: '#8a6cff', priceDelta: 22 },
+/** Keyed by id so lookups from a {@link ColorwayId} are total (no `undefined`). */
+export const COLORWAYS: Record<ColorwayId, Colorway> = {
+  graphite: { id: 'graphite', name: 'Graphite', baseColor: '#dcdae1', accentColor: '#ff6b4a', priceDelta: 0 },
+  nautilus: { id: 'nautilus', name: 'Nautilus', baseColor: '#e9ecef', accentColor: '#2f6f8f', priceDelta: 18 },
+  botanical: { id: 'botanical', name: 'Botanical', baseColor: '#eae7dc', accentColor: '#5a7d4f', priceDelta: 18 },
+  ember: { id: 'ember', name: 'Ember', baseColor: '#211f22', accentColor: '#ffb23e', priceDelta: 22 },
+  lilac: { id: 'lilac', name: 'Lilac', baseColor: '#e7e2ef', accentColor: '#8a6cff', priceDelta: 22 },
+}
+
+export const COLORWAY_LIST: readonly Colorway[] = [
+  COLORWAYS.graphite,
+  COLORWAYS.nautilus,
+  COLORWAYS.botanical,
+  COLORWAYS.ember,
+  COLORWAYS.lilac,
 ]
 
 // --- Switch types ------------------------------------------------------------
 
+export type SwitchTypeId = 'linear' | 'tactile' | 'clicky' | 'silent'
+
 export interface SwitchType {
-  id: string
+  id: SwitchTypeId
   name: string
-  /** A signature accent colour associated with the switch feel (used in M3). */
+  /** A signature accent colour associated with the switch feel (drives the M3 accent glow). */
   accentColor: string
   priceDelta: number
 }
 
-export const SWITCH_TYPES: readonly SwitchType[] = [
-  { id: 'linear', name: 'Linear', accentColor: '#e2444b', priceDelta: 0 },
-  { id: 'tactile', name: 'Tactile', accentColor: '#8a6cff', priceDelta: 8 },
-  { id: 'clicky', name: 'Clicky', accentColor: '#4aa8ff', priceDelta: 8 },
-  { id: 'silent', name: 'Silent', accentColor: '#3fbf9f', priceDelta: 15 },
+/** Keyed by id so lookups from a {@link SwitchTypeId} are total (no `undefined`). */
+export const SWITCH_TYPES: Record<SwitchTypeId, SwitchType> = {
+  linear: { id: 'linear', name: 'Linear', accentColor: '#e2444b', priceDelta: 0 },
+  tactile: { id: 'tactile', name: 'Tactile', accentColor: '#8a6cff', priceDelta: 8 },
+  clicky: { id: 'clicky', name: 'Clicky', accentColor: '#4aa8ff', priceDelta: 8 },
+  silent: { id: 'silent', name: 'Silent', accentColor: '#3fbf9f', priceDelta: 15 },
+}
+
+export const SWITCH_TYPE_LIST: readonly SwitchType[] = [
+  SWITCH_TYPES.linear,
+  SWITCH_TYPES.tactile,
+  SWITCH_TYPES.clicky,
+  SWITCH_TYPES.silent,
 ]
 
 // --- Layouts -----------------------------------------------------------------
@@ -141,8 +162,8 @@ export const LAYOUTS: readonly LayoutOption[] = [
 export interface ConfigSelection {
   caseColor: string
   caseMaterial: CaseMaterialId
-  colorway: string
-  switchType: string
+  colorway: ColorwayId
+  switchType: SwitchTypeId
   layout: KeyboardSize
 }
 

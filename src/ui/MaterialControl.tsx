@@ -1,9 +1,9 @@
 import { useId } from 'react'
-import { CASE_MATERIAL_LIST } from '../config/options'
+import { CASE_MATERIAL_LIST, type CaseMaterialId } from '../config/options'
 import { useConfigurator } from '../store/useConfigurator'
 
 /** Short descriptor of each finish, shown under the material name. */
-const MATERIAL_BLURB: Record<string, string> = {
+const MATERIAL_BLURB: Record<CaseMaterialId, string> = {
   matte: 'Soft, glare-free',
   glossy: 'Lacquered shine',
   metallic: 'Mirror-like',

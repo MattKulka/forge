@@ -3,9 +3,9 @@ import {
   BASE_CONFIG,
   BASE_PRICE,
   CASE_MATERIALS,
-  COLORWAYS,
+  COLORWAY_LIST,
   LAYOUTS,
-  SWITCH_TYPES,
+  SWITCH_TYPE_LIST,
   type ConfigSelection,
 } from '../config/options'
 import { computePrice } from './pricing'
@@ -25,7 +25,7 @@ describe('computePrice', () => {
   })
 
   it('changing the colorway moves the price by exactly that colorway delta', () => {
-    const other = COLORWAYS.find((c) => c.id !== BASE_CONFIG.colorway)
+    const other = COLORWAY_LIST.find((c) => c.id !== BASE_CONFIG.colorway)
     expect(other).toBeDefined()
     if (!other) return
     const selection: ConfigSelection = { ...BASE_CONFIG, colorway: other.id }
@@ -33,7 +33,7 @@ describe('computePrice', () => {
   })
 
   it('changing the switch moves the price by exactly that switch delta', () => {
-    const other = SWITCH_TYPES.find((s) => s.id !== BASE_CONFIG.switchType)
+    const other = SWITCH_TYPE_LIST.find((s) => s.id !== BASE_CONFIG.switchType)
     expect(other).toBeDefined()
     if (!other) return
     const selection: ConfigSelection = { ...BASE_CONFIG, switchType: other.id }

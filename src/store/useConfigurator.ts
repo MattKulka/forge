@@ -15,8 +15,11 @@ import {
   CASE_MATERIALS,
   COLORWAYS,
   PRESETS,
+  SWITCH_TYPES,
   type CaseMaterialId,
+  type ColorwayId,
   type ConfigSelection,
+  type SwitchTypeId,
 } from '../config/options'
 import { computePrice } from '../lib/pricing'
 import { DEFAULT_CONFIG, type KeyboardConfig } from '../three/keyboardConfig'
@@ -27,8 +30,8 @@ export interface ConfiguratorState {
   // --- Selection ---
   caseColor: string
   caseMaterialId: CaseMaterialId
-  colorwayId: string
-  switchTypeId: string
+  colorwayId: ColorwayId
+  switchTypeId: SwitchTypeId
   layout: KeyboardSize
   // --- UI ---
   activeCategory: string | null
@@ -36,20 +39,52 @@ export interface ConfiguratorState {
   // --- Actions ---
   setCaseColor: (color: string) => void
   setCaseMaterial: (id: CaseMaterialId) => void
-  setColorway: (id: string) => void
-  setSwitchType: (id: string) => void
+  setColorway: (id: ColorwayId) => void
+  setSwitchType: (id: SwitchTypeId) => void
   setLayout: (layout: KeyboardSize) => void
   setActiveCategory: (category: string | null) => void
   setTheme: (theme: Theme) => void
   applyPreset: (presetId: string) => void
 }
 
+/**
+ * Dev-only: read initial selection overrides from the URL query so headless
+ * screenshot tooling (`scripts/shot.mjs --query`) can drive a specific build
+ * without touching source. Every value is validated against the option
+ * catalogue, so an unknown id simply falls back to the {@link BASE_CONFIG}
+ * default. No-op (and stripped) in production builds.
+ */
+function initialSelection(): Pick<
+  ConfiguratorState,
+  'caseColor' | 'caseMaterialId' | 'colorwayId' | 'switchTypeId' | 'layout'
+> {
+  const base = {
+    caseColor: BASE_CONFIG.caseColor,
+    caseMaterialId: BASE_CONFIG.caseMaterial,
+    colorwayId: BASE_CONFIG.colorway,
+    switchTypeId: BASE_CONFIG.switchType,
+    layout: BASE_CONFIG.layout,
+  }
+  if (!import.meta.env.DEV || typeof window === 'undefined') return base
+
+  const params = new URLSearchParams(window.location.search)
+  const layout = params.get('layout')
+  const colorway = params.get('colorway')
+  const switchType = params.get('switch')
+  const material = params.get('material')
+  const caseColor = params.get('caseColor')
+
+  return {
+    caseColor: caseColor && /^#[0-9a-f]{6}$/i.test(caseColor) ? caseColor : base.caseColor,
+    caseMaterialId: material && material in CASE_MATERIALS ? (material as CaseMaterialId) : base.caseMaterialId,
+    colorwayId: colorway && colorway in COLORWAYS ? (colorway as ColorwayId) : base.colorwayId,
+    switchTypeId: switchType && switchType in SWITCH_TYPES ? (switchType as SwitchTypeId) : base.switchTypeId,
+    layout: layout === 'sixty' || layout === 'tkl' || layout === 'full' ? layout : base.layout,
+  }
+}
+
 export const useConfigurator = create<ConfiguratorState>((set) => ({
-  caseColor: BASE_CONFIG.caseColor,
-  caseMaterialId: BASE_CONFIG.caseMaterial,
-  colorwayId: BASE_CONFIG.colorway,
-  switchTypeId: BASE_CONFIG.switchType,
-  layout: BASE_CONFIG.layout,
+  ...initialSelection(),
   activeCategory: 'case',
   theme: 'dark',
 
@@ -106,11 +141,13 @@ function darken(hex: string, factor: number): string {
 export function deriveKeyboardConfig(input: {
   caseColor: string
   caseMaterialId: CaseMaterialId
-  colorwayId: string
+  colorwayId: ColorwayId
+  switchTypeId: SwitchTypeId
   layout: KeyboardSize
 }): KeyboardConfig {
   const material = CASE_MATERIALS[input.caseMaterialId]
-  const colorway = COLORWAYS.find((c) => c.id === input.colorwayId) ?? COLORWAYS[0]
+  const colorway = COLORWAYS[input.colorwayId]
+  const switchType = SWITCH_TYPES[input.switchTypeId]
 
   return {
     layout: input.layout,
@@ -118,6 +155,7 @@ export function deriveKeyboardConfig(input: {
     plateColor: darken(input.caseColor, 0.62),
     keycapColor: colorway.baseColor,
     accentColor: colorway.accentColor,
+    switchAccentColor: switchType.accentColor,
     caseRoughness: material.roughness,
     caseMetalness: material.metalness,
     caseClearcoat: material.clearcoat,
@@ -126,12 +164,17 @@ export function deriveKeyboardConfig(input: {
   }
 }
 
-/** Full derived KeyboardConfig for the current store state. */
+/**
+ * Full derived KeyboardConfig for the current store state — the single mapping
+ * the 3D scene subscribes to (via `useShallow`, so an unrelated slice change like
+ * the theme recomputes this but shallow-compares equal and skips a re-render).
+ */
 export function selectKeyboardConfig(state: ConfiguratorState): KeyboardConfig {
   return deriveKeyboardConfig({
     caseColor: state.caseColor,
     caseMaterialId: state.caseMaterialId,
     colorwayId: state.colorwayId,
+    switchTypeId: state.switchTypeId,
     layout: state.layout,
   })
 }

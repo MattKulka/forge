@@ -14,16 +14,19 @@ import {
 } from '../config/options'
 
 export function computePrice(selection: ConfigSelection): number {
+  // Id-keyed records make the material / colorway / switch lookups total. The
+  // layout list stays a `.find` (kept as an ordered array for the UI), so its
+  // lookup remains genuinely optional and keeps the defensive fallback.
   const material = CASE_MATERIALS[selection.caseMaterial]
-  const colorway = COLORWAYS.find((c) => c.id === selection.colorway)
-  const switchType = SWITCH_TYPES.find((s) => s.id === selection.switchType)
+  const colorway = COLORWAYS[selection.colorway]
+  const switchType = SWITCH_TYPES[selection.switchType]
   const layout = LAYOUTS.find((l) => l.id === selection.layout)
 
   return (
     BASE_PRICE +
     material.priceDelta +
-    (colorway?.priceDelta ?? 0) +
-    (switchType?.priceDelta ?? 0) +
+    colorway.priceDelta +
+    switchType.priceDelta +
     (layout?.priceDelta ?? 0)
   )
 }

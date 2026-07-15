@@ -1,11 +1,11 @@
-import { Suspense, useMemo } from 'react'
+import { Suspense } from 'react'
 import { Canvas, type RootState } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
 import { useShallow } from 'zustand/react/shallow'
 import { CameraRig } from './CameraRig'
 import { Keyboard } from './Keyboard'
 import { Loader } from './Loader'
-import { deriveKeyboardConfig, useConfigurator } from '../store/useConfigurator'
+import { selectKeyboardConfig, useConfigurator } from '../store/useConfigurator'
 
 /**
  * Studio lighting environment built entirely from Lightformers (no runtime HDRI
@@ -84,18 +84,9 @@ function Lights() {
  * the derived config, so a case-colour change re-renders just the keyboard.
  */
 function ConfiguredKeyboard() {
-  const { caseColor, caseMaterialId, colorwayId, layout } = useConfigurator(
-    useShallow((s) => ({
-      caseColor: s.caseColor,
-      caseMaterialId: s.caseMaterialId,
-      colorwayId: s.colorwayId,
-      layout: s.layout,
-    })),
-  )
-  const config = useMemo(
-    () => deriveKeyboardConfig({ caseColor, caseMaterialId, colorwayId, layout }),
-    [caseColor, caseMaterialId, colorwayId, layout],
-  )
+  // `useShallow` shallow-compares the derived config, so only an actual
+  // material/colour/switch/layout change re-renders the keyboard.
+  const config = useConfigurator(useShallow(selectKeyboardConfig))
   return <Keyboard config={config} />
 }
 

@@ -7,6 +7,8 @@ export interface KeyboardConfig {
   plateColor: string
   keycapColor: string
   accentColor: string
+  /** Emissive colour of the switch-accent strip, from the selected switch type. */
+  switchAccentColor: string
   caseRoughness: number
   caseMetalness: number
   caseClearcoat: number
@@ -25,6 +27,7 @@ export const DEFAULT_CONFIG: KeyboardConfig = {
   plateColor: '#0d0e11',
   keycapColor: '#dcdae1',
   accentColor: '#ff6b4a',
+  switchAccentColor: '#e2444b',
   caseRoughness: 0.32,
   caseMetalness: 0.7,
   caseClearcoat: 0.6,

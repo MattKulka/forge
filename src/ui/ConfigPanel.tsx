@@ -1,9 +1,12 @@
 import { motion } from 'framer-motion'
 import { useReducedMotion } from '../hooks/useReducedMotion'
+import { COLORWAY_LIST, LAYOUTS, SWITCH_TYPE_LIST } from '../config/options'
 import { selectPrice, useConfigurator } from '../store/useConfigurator'
 import { ColorControl } from './ColorControl'
 import { MaterialControl } from './MaterialControl'
+import { OptionButtons } from './OptionButtons'
 import { OptionGroup } from './OptionGroup'
+import { SwatchButton } from './SwatchButton'
 
 const currency = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -13,12 +16,18 @@ const currency = new Intl.NumberFormat('en-US', {
 
 /**
  * The configurator side panel: a fixed, glassy column overlaid on the 3D scene.
- * Holds the case colour and material controls (keycap/switch sections arrive in
- * M3) and a live price footer. Mounts with a Framer Motion slide/fade.
+ * Holds the case colour/material, keycap colourway, switch type and layout
+ * controls plus a live price footer. Mounts with a Framer Motion slide/fade.
  */
 export function ConfigPanel() {
   const reduced = useReducedMotion()
   const price = useConfigurator(selectPrice)
+  const colorwayId = useConfigurator((s) => s.colorwayId)
+  const setColorway = useConfigurator((s) => s.setColorway)
+  const switchTypeId = useConfigurator((s) => s.switchTypeId)
+  const setSwitchType = useConfigurator((s) => s.setSwitchType)
+  const layout = useConfigurator((s) => s.layout)
+  const setLayout = useConfigurator((s) => s.setLayout)
 
   return (
     <motion.aside
@@ -42,6 +51,40 @@ export function ConfigPanel() {
 
         <OptionGroup label="Case material" hint="Changes how the shell catches light.">
           <MaterialControl />
+        </OptionGroup>
+
+        <OptionGroup label="Keycap colourway" hint="Base and accent keycap colours.">
+          <div className="grid grid-cols-5 gap-1" role="group" aria-label="Keycap colourway">
+            {COLORWAY_LIST.map((colorway) => (
+              <SwatchButton
+                key={colorway.id}
+                name={colorway.name}
+                baseColor={colorway.baseColor}
+                accentColor={colorway.accentColor}
+                active={colorway.id === colorwayId}
+                onClick={() => setColorway(colorway.id)}
+              />
+            ))}
+          </div>
+        </OptionGroup>
+
+        <OptionGroup label="Switch type" hint="Sets the feel — and the board's accent glow.">
+          <OptionButtons
+            ariaLabel="Switch type"
+            items={SWITCH_TYPE_LIST.map((s) => ({ id: s.id, name: s.name, swatch: s.accentColor }))}
+            value={switchTypeId}
+            onChange={setSwitchType}
+          />
+        </OptionGroup>
+
+        <OptionGroup label="Layout" hint="Board size — swaps live in the scene.">
+          <OptionButtons
+            ariaLabel="Layout"
+            columns={3}
+            items={LAYOUTS.map((l) => ({ id: l.id, name: l.name }))}
+            value={layout}
+            onChange={setLayout}
+          />
         </OptionGroup>
       </div>
 

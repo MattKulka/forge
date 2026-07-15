@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
-import { Case, CASE_BOTTOM_Y } from './Case'
+import { Case } from './Case'
+import { CASE_BOTTOM_Y } from './caseGeometry'
 import { Keycaps } from './Keycaps'
+import { SwitchAccent } from './SwitchAccent'
 import { DEFAULT_CONFIG, type KeyboardConfig } from './keyboardConfig'
 
 /** World-space scale applied to the unit-space keyboard so it frames nicely. */
@@ -32,6 +34,7 @@ export function Keyboard({ config }: KeyboardProps) {
         accentColor={merged.accentColor}
         material={merged.keycapMaterial}
       />
+      <SwitchAccent layout={merged.layout} color={merged.switchAccentColor} />
     </group>
   )
 }

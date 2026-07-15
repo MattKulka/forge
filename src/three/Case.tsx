@@ -1,17 +1,8 @@
 import { useMemo } from 'react'
 import { RoundedBox } from '@react-three/drei'
-import { getLayoutBounds, type KeyboardSize } from '../config/keyboard'
+import type { KeyboardSize } from '../config/keyboard'
+import { CASE_HEIGHT, CASE_TOP_Y, getCaseFootprint } from './caseGeometry'
 
-/** Margin (key units) from the outer key extents to the inner plate edge. */
-const PLATE_MARGIN = 0.35
-/** Extra bezel (key units) from the inner plate edge to the outer case edge. */
-const BEZEL = 0.7
-/** Height of the outer case body. */
-export const CASE_HEIGHT = 1.0
-/** Top surface of the outer bezel (keys protrude above this). */
-export const CASE_TOP_Y = 0.28
-/** Unit-space y of the case bottom; used to rest the assembly on y = 0. */
-export const CASE_BOTTOM_Y = CASE_TOP_Y - CASE_HEIGHT
 /** Height of the recessed inner plate the keys sit on. */
 const PLATE_HEIGHT = 0.32
 
@@ -40,15 +31,7 @@ export function Case({
   clearcoatRoughness = 0.35,
   envMapIntensity = 1,
 }: CaseProps) {
-  const { outer, inner } = useMemo(() => {
-    const bounds = getLayoutBounds(layout)
-    const plateW = bounds.width + PLATE_MARGIN * 2
-    const plateD = bounds.depth + PLATE_MARGIN * 2
-    return {
-      outer: { w: plateW + BEZEL * 2, d: plateD + BEZEL * 2 },
-      inner: { w: plateW, d: plateD },
-    }
-  }, [layout])
+  const { outer, inner } = useMemo(() => getCaseFootprint(layout), [layout])
 
   const outerCenterY = CASE_TOP_Y - CASE_HEIGHT / 2
   const plateCenterY = -PLATE_HEIGHT / 2 // inner plate top sits at y = 0
