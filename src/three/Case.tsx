@@ -21,6 +21,8 @@ export interface CaseProps {
   plateColor?: string
   roughness?: number
   metalness?: number
+  clearcoat?: number
+  clearcoatRoughness?: number
   envMapIntensity?: number
 }
 
@@ -34,6 +36,8 @@ export function Case({
   plateColor,
   roughness = 0.4,
   metalness = 0.6,
+  clearcoat = 0.6,
+  clearcoatRoughness = 0.35,
   envMapIntensity = 1,
 }: CaseProps) {
   const { outer, inner } = useMemo(() => {
@@ -65,8 +69,8 @@ export function Case({
           color={color}
           roughness={roughness}
           metalness={metalness}
-          clearcoat={0.6}
-          clearcoatRoughness={0.35}
+          clearcoat={clearcoat}
+          clearcoatRoughness={clearcoatRoughness}
           envMapIntensity={envMapIntensity}
         />
       </RoundedBox>

@@ -9,10 +9,16 @@ export interface KeyboardConfig {
   accentColor: string
   caseRoughness: number
   caseMetalness: number
+  caseClearcoat: number
+  caseClearcoatRoughness: number
   keycapMaterial: KeycapMaterialProps
 }
 
-/** Temporary M1 defaults; the config store arrives in M2. */
+/**
+ * Fallback defaults used when a `<Keyboard>` is rendered without a config
+ * (e.g. tests). In the running app the store is the source of truth and its
+ * initial state maps to an equivalent config via `deriveKeyboardConfig`.
+ */
 export const DEFAULT_CONFIG: KeyboardConfig = {
   layout: 'tkl',
   caseColor: '#17181c',
@@ -21,5 +27,7 @@ export const DEFAULT_CONFIG: KeyboardConfig = {
   accentColor: '#ff6b4a',
   caseRoughness: 0.32,
   caseMetalness: 0.7,
+  caseClearcoat: 0.6,
+  caseClearcoatRoughness: 0.35,
   keycapMaterial: { roughness: 0.28, metalness: 0, envMapIntensity: 1.35 },
 }

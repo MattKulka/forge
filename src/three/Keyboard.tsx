@@ -22,6 +22,8 @@ export function Keyboard({ config }: KeyboardProps) {
         plateColor={merged.plateColor}
         roughness={merged.caseRoughness}
         metalness={merged.caseMetalness}
+        clearcoat={merged.caseClearcoat}
+        clearcoatRoughness={merged.caseClearcoatRoughness}
         envMapIntensity={merged.keycapMaterial.envMapIntensity}
       />
       <Keycaps

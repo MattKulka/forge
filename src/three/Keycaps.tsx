@@ -1,10 +1,18 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Color, Matrix4, type InstancedMesh } from 'three'
-import { getLayout, getLayoutBounds, type KeyboardSize } from '../config/keyboard'
+import { getLayout, getLayoutBounds, LAYOUT_META, type KeyboardSize } from '../config/keyboard'
 import { createKeycapGeometry } from './keycapGeometry'
 
 /** Pitch (in key units) between adjacent rows. */
 const ROW_PITCH = 1
+
+/**
+ * The instanced mesh is allocated once for the largest possible layout so that
+ * switching layouts only rewrites instance data (matrices/colours) and adjusts
+ * the draw `count`, rather than disposing and recreating the whole mesh (and its
+ * GPU buffers). `full` has the most keys of any layout.
+ */
+const MAX_KEY_COUNT = LAYOUT_META.full.keyCount
 
 export interface KeycapMaterialProps {
   roughness?: number
@@ -49,14 +57,18 @@ export function Keycaps({ layout, baseColor, accentColor, material }: KeycapsPro
       mesh.setColorAt(i, key.accent ? accent : base)
     })
 
+    // Only draw the instances this layout actually fills.
+    mesh.count = keys.length
     mesh.instanceMatrix.needsUpdate = true
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+    // Instances moved, so refresh the bounding sphere for correct frustum culling.
+    mesh.computeBoundingSphere()
   }, [keys, bounds, baseColor, accentColor])
 
   return (
     <instancedMesh
       ref={meshRef}
-      args={[geometry, undefined, keys.length]}
+      args={[geometry, undefined, MAX_KEY_COUNT]}
       castShadow
       receiveShadow
     >

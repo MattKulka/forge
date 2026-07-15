@@ -1,9 +1,11 @@
-import { Suspense } from 'react'
+import { Suspense, useMemo } from 'react'
 import { Canvas, type RootState } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
+import { useShallow } from 'zustand/react/shallow'
 import { CameraRig } from './CameraRig'
 import { Keyboard } from './Keyboard'
 import { Loader } from './Loader'
+import { deriveKeyboardConfig, useConfigurator } from '../store/useConfigurator'
 
 /**
  * Studio lighting environment built entirely from Lightformers (no runtime HDRI
@@ -76,6 +78,27 @@ function Lights() {
   )
 }
 
+/**
+ * Bridges the configurator store to the 3D `<Keyboard>`. Subscribes only to the
+ * primitive slices that affect geometry/materials (via `useShallow`) and memoises
+ * the derived config, so a case-colour change re-renders just the keyboard.
+ */
+function ConfiguredKeyboard() {
+  const { caseColor, caseMaterialId, colorwayId, layout } = useConfigurator(
+    useShallow((s) => ({
+      caseColor: s.caseColor,
+      caseMaterialId: s.caseMaterialId,
+      colorwayId: s.colorwayId,
+      layout: s.layout,
+    })),
+  )
+  const config = useMemo(
+    () => deriveKeyboardConfig({ caseColor, caseMaterialId, colorwayId, layout }),
+    [caseColor, caseMaterialId, colorwayId, layout],
+  )
+  return <Keyboard config={config} />
+}
+
 function onCreated(state: RootState) {
   state.gl.toneMappingExposure = 1.22
   if (import.meta.env.DEV) {
@@ -97,7 +120,7 @@ export function Scene() {
         <Suspense fallback={null}>
           <StudioEnvironment />
           <Lights />
-          <Keyboard />
+          <ConfiguredKeyboard />
           <ContactShadows
             position={[0, 0.001, 0]}
             scale={9}

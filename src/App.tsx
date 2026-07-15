@@ -1,9 +1,11 @@
 import { Scene } from './three/Scene'
+import { ConfigPanel } from './ui/ConfigPanel'
 
 function App() {
   return (
-    <main className="h-full w-full">
+    <main className="relative h-full w-full overflow-hidden">
       <Scene />
+      <ConfigPanel />
     </main>
   )
 }

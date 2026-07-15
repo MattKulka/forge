@@ -1,0 +1,142 @@
+/**
+ * The configurator store: the single source of truth for the current build.
+ *
+ * State holds id-referenced selections (`caseMaterialId`, `colorwayId`, …) plus
+ * some UI state (`activeCategory`, `theme`). Concrete render parameters are never
+ * stored — they are derived on demand from the option catalogue via
+ * {@link deriveKeyboardConfig} (for the 3D scene) and {@link computePrice} (for
+ * the price), keeping the id → params mapping in exactly one place.
+ */
+
+import { create } from 'zustand'
+import type { KeyboardSize } from '../config/keyboard'
+import {
+  BASE_CONFIG,
+  CASE_MATERIALS,
+  COLORWAYS,
+  PRESETS,
+  type CaseMaterialId,
+  type ConfigSelection,
+} from '../config/options'
+import { computePrice } from '../lib/pricing'
+import { DEFAULT_CONFIG, type KeyboardConfig } from '../three/keyboardConfig'
+
+export type Theme = 'light' | 'dark'
+
+export interface ConfiguratorState {
+  // --- Selection ---
+  caseColor: string
+  caseMaterialId: CaseMaterialId
+  colorwayId: string
+  switchTypeId: string
+  layout: KeyboardSize
+  // --- UI ---
+  activeCategory: string | null
+  theme: Theme
+  // --- Actions ---
+  setCaseColor: (color: string) => void
+  setCaseMaterial: (id: CaseMaterialId) => void
+  setColorway: (id: string) => void
+  setSwitchType: (id: string) => void
+  setLayout: (layout: KeyboardSize) => void
+  setActiveCategory: (category: string | null) => void
+  setTheme: (theme: Theme) => void
+  applyPreset: (presetId: string) => void
+}
+
+export const useConfigurator = create<ConfiguratorState>((set) => ({
+  caseColor: BASE_CONFIG.caseColor,
+  caseMaterialId: BASE_CONFIG.caseMaterial,
+  colorwayId: BASE_CONFIG.colorway,
+  switchTypeId: BASE_CONFIG.switchType,
+  layout: BASE_CONFIG.layout,
+  activeCategory: 'case',
+  theme: 'dark',
+
+  setCaseColor: (caseColor) => set({ caseColor }),
+  setCaseMaterial: (caseMaterialId) => set({ caseMaterialId }),
+  setColorway: (colorwayId) => set({ colorwayId }),
+  setSwitchType: (switchTypeId) => set({ switchTypeId }),
+  setLayout: (layout) => set({ layout }),
+  setActiveCategory: (activeCategory) => set({ activeCategory }),
+  setTheme: (theme) => set({ theme }),
+  applyPreset: (presetId) => {
+    const preset = PRESETS.find((p) => p.id === presetId)
+    if (!preset) return
+    const { caseColor, caseMaterial, colorway, switchType, layout } = preset.selection
+    set({
+      caseColor,
+      caseMaterialId: caseMaterial,
+      colorwayId: colorway,
+      switchTypeId: switchType,
+      layout,
+    })
+  },
+}))
+
+// --- Derivations -------------------------------------------------------------
+
+/** The current selection as the id-referenced shape the pricing engine wants. */
+export function selectSelection(state: ConfiguratorState): ConfigSelection {
+  return {
+    caseColor: state.caseColor,
+    caseMaterial: state.caseMaterialId,
+    colorway: state.colorwayId,
+    switchType: state.switchTypeId,
+    layout: state.layout,
+  }
+}
+
+/** Darken a `#rrggbb` colour by a factor in [0, 1] (used for the inner plate). */
+function darken(hex: string, factor: number): string {
+  const match = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
+  if (!match) return hex
+  const num = Number.parseInt(match[1], 16)
+  const r = Math.round(((num >> 16) & 0xff) * factor)
+  const g = Math.round(((num >> 8) & 0xff) * factor)
+  const b = Math.round((num & 0xff) * factor)
+  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`
+}
+
+/**
+ * Map the primitive selection slices to the concrete {@link KeyboardConfig} the
+ * `<Keyboard>` renders. Kept as a pure function of the individual fields (not the
+ * whole state) so callers can subscribe to just these slices and memoise safely.
+ */
+export function deriveKeyboardConfig(input: {
+  caseColor: string
+  caseMaterialId: CaseMaterialId
+  colorwayId: string
+  layout: KeyboardSize
+}): KeyboardConfig {
+  const material = CASE_MATERIALS[input.caseMaterialId]
+  const colorway = COLORWAYS.find((c) => c.id === input.colorwayId) ?? COLORWAYS[0]
+
+  return {
+    layout: input.layout,
+    caseColor: input.caseColor,
+    plateColor: darken(input.caseColor, 0.62),
+    keycapColor: colorway.baseColor,
+    accentColor: colorway.accentColor,
+    caseRoughness: material.roughness,
+    caseMetalness: material.metalness,
+    caseClearcoat: material.clearcoat,
+    caseClearcoatRoughness: material.clearcoatRoughness,
+    keycapMaterial: DEFAULT_CONFIG.keycapMaterial,
+  }
+}
+
+/** Full derived KeyboardConfig for the current store state. */
+export function selectKeyboardConfig(state: ConfiguratorState): KeyboardConfig {
+  return deriveKeyboardConfig({
+    caseColor: state.caseColor,
+    caseMaterialId: state.caseMaterialId,
+    colorwayId: state.colorwayId,
+    layout: state.layout,
+  })
+}
+
+/** Current build price for the store state. */
+export function selectPrice(state: ConfiguratorState): number {
+  return computePrice(selectSelection(state))
+}
