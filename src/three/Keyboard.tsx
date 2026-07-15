@@ -1,12 +1,10 @@
 import { useMemo } from 'react'
-import { Case } from './Case'
+import { Case, CASE_BOTTOM_Y } from './Case'
 import { Keycaps } from './Keycaps'
 import { DEFAULT_CONFIG, type KeyboardConfig } from './keyboardConfig'
 
 /** World-space scale applied to the unit-space keyboard so it frames nicely. */
 const WORLD_SCALE = 0.22
-/** Unit-space y of the case bottom (see Case.tsx); used to rest it on y = 0. */
-const CASE_BOTTOM_Y = 0.28 - 1.0
 
 export interface KeyboardProps {
   config?: Partial<KeyboardConfig>

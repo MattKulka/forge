@@ -7,9 +7,11 @@ const PLATE_MARGIN = 0.35
 /** Extra bezel (key units) from the inner plate edge to the outer case edge. */
 const BEZEL = 0.7
 /** Height of the outer case body. */
-const CASE_HEIGHT = 1.0
+export const CASE_HEIGHT = 1.0
 /** Top surface of the outer bezel (keys protrude above this). */
-const CASE_TOP_Y = 0.28
+export const CASE_TOP_Y = 0.28
+/** Unit-space y of the case bottom; used to rest the assembly on y = 0. */
+export const CASE_BOTTOM_Y = CASE_TOP_Y - CASE_HEIGHT
 /** Height of the recessed inner plate the keys sit on. */
 const PLATE_HEIGHT = 0.32
 
