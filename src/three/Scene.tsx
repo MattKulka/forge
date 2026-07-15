@@ -21,11 +21,7 @@ function SpinningBox() {
 
 export function Scene() {
   return (
-    <Canvas
-      className="h-full w-full"
-      camera={{ position: [3, 3, 3], fov: 50 }}
-      onCreated={({ camera }) => camera.lookAt(0, 0, 0)}
-    >
+    <Canvas className="h-full w-full" camera={{ position: [3, 3, 3], fov: 50 }}>
       <ambientLight intensity={0.4} />
       <directionalLight position={[5, 5, 5]} intensity={1.2} />
       <SpinningBox />

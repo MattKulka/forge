@@ -1,32 +1,32 @@
-# React + TypeScript + Vite
+# Forge — 3D Product Configurator
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+An interactive 3D mechanical-keyboard configurator: orbit a photorealistic board, recolor
+the case and keycaps, swap switches and layout (60% / TKL / full), watch the price update
+live, and export a screenshot of your build. Built with React Three Fiber.
 
-Currently, two official plugins are available:
+> Case-study write-up (scene graph, material system, camera choreography) lands in Milestone 6.
+> Design and implementation plan: [`docs/plans/`](docs/plans/).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Tech stack
 
-## React Compiler
+React 19 + TypeScript (strict) · Vite · React Three Fiber + `@react-three/drei` (three.js) ·
+Zustand · Tailwind CSS · Framer Motion · Vitest + Playwright.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Getting started
 
-## Expanding the Oxlint configuration
+This project uses **pnpm**.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+pnpm install
+pnpm dev      # dev server on http://localhost:5174
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Start the Vite dev server on port 5174 |
+| `pnpm build` | Type-check and build for production |
+| `pnpm preview` | Preview the production build |
+| `pnpm lint` | ESLint (zero warnings expected) |
+| `pnpm test` | Vitest unit tests |
