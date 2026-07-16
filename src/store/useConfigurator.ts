@@ -21,6 +21,16 @@ import {
   type ConfigSelection,
   type SwitchTypeId,
 } from '../config/options'
+import {
+  MUG_DEFAULT,
+  MUG_GLAZES,
+  MUG_HANDLES,
+  MUG_SIZES,
+  type MugGlazeId,
+  type MugHandleId,
+  type MugSelection,
+  type MugSizeId,
+} from '../products/mug/options'
 import { DEFAULT_PRODUCT_ID, PRODUCTS, getProduct, type ErasedProduct } from '../products/registry'
 import type { Framing } from '../products/types'
 
@@ -91,6 +101,35 @@ function keyboardSelectionFromQuery(): ConfigSelection | null {
   }
 }
 
+/**
+ * Dev-only: read the mug's initial selection from the URL query so headless
+ * screenshot tooling can drive a specific mug (each glaze / size / handle /
+ * colour) without touching source. Every value is validated against the mug
+ * option catalogue, so an unknown id falls back to {@link MUG_DEFAULT}. Returns
+ * `null` outside dev (or SSR).
+ */
+function mugSelectionFromQuery(): MugSelection | null {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return null
+
+  const params = new URLSearchParams(window.location.search)
+  const glaze = params.get('glaze')
+  const size = params.get('size')
+  const handle = params.get('handle')
+  const bodyColor = params.get('bodyColor')
+  const interiorColor = params.get('interiorColor')
+  const isHex = (v: string | null): v is string => v !== null && /^#[0-9a-f]{6}$/i.test(v)
+
+  return {
+    bodyColor: isHex(bodyColor) ? bodyColor : MUG_DEFAULT.bodyColor,
+    glaze:
+      glaze && Object.hasOwn(MUG_GLAZES, glaze) ? (glaze as MugGlazeId) : MUG_DEFAULT.glaze,
+    size: size && Object.hasOwn(MUG_SIZES, size) ? (size as MugSizeId) : MUG_DEFAULT.size,
+    handle:
+      handle && Object.hasOwn(MUG_HANDLES, handle) ? (handle as MugHandleId) : MUG_DEFAULT.handle,
+    interiorColor: isHex(interiorColor) ? interiorColor : MUG_DEFAULT.interiorColor,
+  }
+}
+
 /** DEV-only `?product=` override; validated against the registry. */
 function initialActiveProductId(): string {
   if (!import.meta.env.DEV || typeof window === 'undefined') return DEFAULT_PRODUCT_ID
@@ -106,6 +145,8 @@ function initialSelections(): Record<string, unknown> {
     selections[product.id] = { ...(product.defaultSelection as Record<string, unknown>) }
   const keyboardOverride = keyboardSelectionFromQuery()
   if (keyboardOverride) selections[DEFAULT_PRODUCT_ID] = keyboardOverride
+  const mugOverride = mugSelectionFromQuery()
+  if (mugOverride) selections.mug = mugOverride
   return selections
 }
 

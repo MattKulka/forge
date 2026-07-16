@@ -5,10 +5,14 @@
  */
 
 import { keyboardProduct } from './keyboard'
+import { mugProduct } from './mug'
 import { eraseProduct, type ErasedProduct } from './types'
 
 /** All registered products, selection types erased for heterogeneous storage. */
-export const PRODUCTS: readonly ErasedProduct[] = [eraseProduct(keyboardProduct)]
+export const PRODUCTS: readonly ErasedProduct[] = [
+  eraseProduct(keyboardProduct),
+  eraseProduct(mugProduct),
+]
 
 /** The product loaded by default (also the fallback for an unknown id). */
 export const DEFAULT_PRODUCT_ID = 'keyboard'

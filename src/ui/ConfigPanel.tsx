@@ -101,6 +101,7 @@ function persistCollapsed(collapsed: boolean) {
 function DesktopPanel() {
   const reduced = useReducedMotion()
   const price = useConfigurator(selectPrice)
+  const productName = useConfigurator((s) => selectActiveProduct(s).name)
   const [collapsed, setCollapsed] = useState(readCollapsed)
 
   useEffect(() => {
@@ -117,7 +118,7 @@ function DesktopPanel() {
         initial={reduced ? false : { opacity: 0, x: 32 }}
         animate={{ opacity: collapsed ? 0 : 1, x: collapsed ? PANEL_HIDDEN_X : 0 }}
         transition={reduced ? { duration: 0 } : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        aria-label="Keyboard configurator"
+        aria-label={`${productName} configurator`}
         className="pointer-events-auto absolute right-4 top-4 bottom-4 z-10 flex w-[20rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-black/10 bg-white/70 shadow-xl shadow-black/10 backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/70 dark:shadow-2xl dark:shadow-black/50"
       >
         <header className="flex flex-col gap-4 border-b border-black/10 px-6 py-5 dark:border-white/10">
@@ -127,7 +128,7 @@ function DesktopPanel() {
                 Forge
               </p>
               <h2 className="mt-1 text-lg font-semibold text-zinc-900 dark:text-white">
-                Design your board
+                Design your {productName.toLowerCase()}
               </h2>
             </div>
             <div className="flex items-center gap-2">
@@ -200,6 +201,7 @@ const PEEK_FALLBACK = 104
 function MobileSheet() {
   const reduced = useReducedMotion()
   const price = useConfigurator(selectPrice)
+  const productName = useConfigurator((s) => selectActiveProduct(s).name)
   const [expanded, setExpanded] = useState(false)
   const [collapsedY, setCollapsedY] = useState(480)
   const sheetRef = useRef<HTMLDivElement>(null)
@@ -249,7 +251,7 @@ function MobileSheet() {
         // rest wherever the drag ended. Always animate to the resolved target.
         animate(y, goExpand ? 0 : collapsedY, { type: 'spring', stiffness: 320, damping: 36 })
       }}
-      aria-label="Keyboard configurator"
+      aria-label={`${productName} configurator`}
       className="pointer-events-auto fixed inset-x-0 bottom-0 z-10 flex max-h-[85vh] flex-col rounded-t-3xl border-t border-black/10 bg-white/80 shadow-2xl shadow-black/20 backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/85 dark:shadow-black/60"
     >
       <div ref={peekRef} className="shrink-0">
@@ -276,7 +278,7 @@ function MobileSheet() {
               Forge
             </span>
             <span className="text-base font-semibold text-zinc-900 dark:text-white">
-              Design your board
+              Design your {productName.toLowerCase()}
             </span>
           </button>
           <div className="flex items-center gap-3">

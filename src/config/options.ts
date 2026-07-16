@@ -190,6 +190,8 @@ export interface Preset {
   name: string
   description: string
   selection: ConfigSelection
+  /** Split-swatch colours for the picker card (case colour + colourway accent). */
+  preview: { primary: string; secondary: string }
 }
 
 export const PRESETS: readonly Preset[] = [
@@ -204,6 +206,7 @@ export const PRESETS: readonly Preset[] = [
       switchType: 'tactile',
       layout: 'tkl',
     },
+    preview: { primary: '#101216', secondary: COLORWAYS.ember.accentColor },
   },
   {
     id: 'cream',
@@ -216,6 +219,7 @@ export const PRESETS: readonly Preset[] = [
       switchType: 'silent',
       layout: 'sixty',
     },
+    preview: { primary: '#e8e3d8', secondary: COLORWAYS.botanical.accentColor },
   },
   {
     id: 'retro',
@@ -228,5 +232,6 @@ export const PRESETS: readonly Preset[] = [
       switchType: 'clicky',
       layout: 'full',
     },
+    preview: { primary: '#3a4048', secondary: COLORWAYS.nautilus.accentColor },
   },
 ]

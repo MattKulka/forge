@@ -1,35 +1,62 @@
 import { useShallow } from 'zustand/react/shallow'
-import { COLORWAYS, PRESETS, type ConfigSelection, type Preset } from '../config/options'
-import { selectActiveSelection, useConfigurator } from '../store/useConfigurator'
+import { selectActiveProduct, selectActiveSelection, useConfigurator } from '../store/useConfigurator'
+import type { Preset } from '../products/types'
 
-/** True when the current build matches every slice of `preset`. */
-function matches(preset: Preset, selection: ConfigSelection): boolean {
-  const s = preset.selection
-  return (
-    selection.caseColor.toLowerCase() === s.caseColor.toLowerCase() &&
-    selection.caseMaterial === s.caseMaterial &&
-    selection.colorway === s.colorway &&
-    selection.switchType === s.switchType &&
-    selection.layout === s.layout
-  )
+/** Neutral fallback swatch colours when a preset carries no `preview`. */
+const NEUTRAL_PREVIEW = { primary: '#9ca3af', secondary: '#6b7280' } as const
+
+/**
+ * True when the active build matches every field of `selection`. Generic over any
+ * product's selection shape: compares keys pairwise, with strings matched
+ * case-insensitively (so a `#RRGGBB` colour picked via the native input still
+ * matches a lowercase preset colour).
+ */
+function selectionMatches(
+  selection: Record<string, unknown>,
+  active: Record<string, unknown>,
+): boolean {
+  const keys = Object.keys(selection)
+  if (keys.length !== Object.keys(active).length) return false
+  for (const key of keys) {
+    const a = selection[key]
+    const b = active[key]
+    if (typeof a === 'string' && typeof b === 'string') {
+      if (a.toLowerCase() !== b.toLowerCase()) return false
+    } else if (a !== b) {
+      return false
+    }
+  }
+  return true
 }
 
 /**
- * Full-build presets. Each card previews the build via its case colour and its
- * colourway accent, and applies the whole selection at once — the price tweens,
- * the case colour/material ease into place, and the camera frames the board.
- * `aria-pressed` reflects the preset the current build matches (if any).
+ * Full-build presets for the active product. Each card previews the build via the
+ * product-supplied `preset.preview` split swatch (falling back to a neutral swatch)
+ * and applies the whole selection at once — the price tweens, colours ease into
+ * place, and the camera frames the model. `aria-pressed` reflects the preset the
+ * current build matches (a generic deep compare against the active selection), so
+ * this works for the keyboard, the mug, and any future product with no changes.
  */
 export function PresetPicker() {
-  const selection = useConfigurator(useShallow((s) => selectActiveSelection(s) as ConfigSelection))
+  const presets = useConfigurator(useShallow((s) => selectActiveProduct(s).presets))
+  const selection = useConfigurator(
+    useShallow((s) => selectActiveSelection(s) as Record<string, unknown>),
+  )
   const applyPreset = useConfigurator((s) => s.applyPreset)
   const setActiveCategory = useConfigurator((s) => s.setActiveCategory)
 
+  const columns = Math.min(presets.length, 3)
+
   return (
-    <div className="grid grid-cols-3 gap-2" role="group" aria-label="Preset builds">
-      {PRESETS.map((preset) => {
-        const accent = COLORWAYS[preset.selection.colorway].accentColor
-        const active = matches(preset, selection)
+    <div
+      className="grid gap-2"
+      style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+      role="group"
+      aria-label="Preset builds"
+    >
+      {presets.map((preset: Preset<unknown>) => {
+        const preview = preset.preview ?? NEUTRAL_PREVIEW
+        const active = selectionMatches(preset.selection as Record<string, unknown>, selection)
         return (
           <button
             key={preset.id}
@@ -50,7 +77,7 @@ export function PresetPicker() {
               aria-hidden
               className="h-12 w-full"
               style={{
-                background: `linear-gradient(135deg, ${preset.selection.caseColor} 0 55%, ${accent} 55% 100%)`,
+                background: `linear-gradient(135deg, ${preview.primary} 0 55%, ${preview.secondary} 55% 100%)`,
               }}
             />
             <span

@@ -61,12 +61,23 @@ export interface OptionCategory {
   columns?: 2 | 3
 }
 
+/**
+ * Two colours for a preset card's split-swatch preview, so the `PresetPicker` can
+ * render a product-appropriate card without knowing any product's field names.
+ */
+export interface PresetPreview {
+  primary: string
+  secondary: string
+}
+
 /** A curated full-build preset for a product with selection type `S`. */
 export interface Preset<S> {
   id: string
   name: string
   description?: string
   selection: S
+  /** Optional swatch colours for the picker card (falls back to a neutral swatch). */
+  preview?: PresetPreview
 }
 
 /** The complete, typed definition of one configurable product. */
