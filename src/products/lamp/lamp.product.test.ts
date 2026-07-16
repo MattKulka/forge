@@ -8,6 +8,13 @@ import {
   type LampSelection,
 } from './options'
 import { priceLamp } from './pricing'
+import {
+  deriveLampConfig,
+  BULB_EMISSIVE_ON,
+  POINT_LIGHT_ON,
+  SHADE_GLOW_ON,
+  POOL_STRENGTH_ON,
+} from './deriveConfig'
 import { lampProduct } from './index'
 
 describe('priceLamp', () => {
@@ -65,6 +72,32 @@ describe('priceLamp', () => {
 })
 
 const HEX_RE = /^#[0-9a-f]{6}$/i
+
+describe('deriveLampConfig — on/off folding', () => {
+  it('zeroes the emissive, light, glow and pool scalars when off', () => {
+    const config = deriveLampConfig({ ...LAMP_DEFAULT, on: false })
+    expect(config.emissiveIntensity).toBe(0)
+    expect(config.lightIntensity).toBe(0)
+    expect(config.shadeGlow).toBe(0)
+    expect(config.poolStrength).toBe(0)
+  })
+
+  it('drives the scalars to their lit constants when on', () => {
+    const config = deriveLampConfig({ ...LAMP_DEFAULT, on: true })
+    expect(config.emissiveIntensity).toBe(BULB_EMISSIVE_ON)
+    expect(config.lightIntensity).toBe(POINT_LIGHT_ON)
+    expect(config.shadeGlow).toBe(SHADE_GLOW_ON)
+    expect(config.poolStrength).toBe(POOL_STRENGTH_ON)
+  })
+
+  it('is unaffected in geometry/colour by the on flag (only the light scalars change)', () => {
+    const on = deriveLampConfig({ ...LAMP_DEFAULT, on: true })
+    const off = deriveLampConfig({ ...LAMP_DEFAULT, on: false })
+    expect(off.bodyColor).toBe(on.bodyColor)
+    expect(off.shadeColor).toBe(on.shadeColor)
+    expect(off.armAngle).toBe(on.armAngle)
+  })
+})
 
 describe('lampProduct', () => {
   it('defaults to the light being on', () => {
