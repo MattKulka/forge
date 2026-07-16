@@ -3,8 +3,18 @@ import { OrbitControls } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { MathUtils, type Vector3 } from 'three'
 import { useReducedMotion } from '../hooks/useReducedMotion'
-import { useConfigurator } from '../store/useConfigurator'
-import { framingFor } from './cameraFramings'
+import { selectActiveFramings, useConfigurator } from '../store/useConfigurator'
+import type { Framing } from '../products/types'
+
+/**
+ * Resolve the framing for a category from a product's framings: the category's own
+ * framing if it has one, otherwise the product's `hero` shot. Categories such as
+ * case colour / material / layout intentionally have no own framing and frame the
+ * hero — matching the pre-refactor behaviour exactly.
+ */
+function resolveFraming(framings: Record<string, Framing>, category: string | null): Framing {
+  return (category ? framings[category] : undefined) ?? framings.hero
+}
 
 /** Delay before auto-rotation resumes after the user stops interacting. */
 const RESUME_DELAY_MS = 3000
@@ -21,6 +31,8 @@ interface OrbitLike {
 
 interface CameraFramingProps {
   activeCategory: string | null
+  /** The active product's framings (keyed by category id, plus `hero`). */
+  framings: Record<string, Framing>
   reducedMotion: boolean
   /** True while the user is actively dragging the controls. */
   interactingRef: React.RefObject<boolean>
@@ -37,6 +49,7 @@ interface CameraFramingProps {
  */
 function CameraFraming({
   activeCategory,
+  framings,
   reducedMotion,
   interactingRef,
   onFramingChange,
@@ -62,7 +75,7 @@ function CameraFraming({
   )
 
   useEffect(() => {
-    const { position, target } = framingFor(activeCategory)
+    const { position, target } = resolveFraming(framings, activeCategory)
     goal.current = {
       px: position[0],
       py: position[1],
@@ -81,7 +94,7 @@ function CameraFraming({
     // Arm the tween; the frame loop owns starting/stopping (and reporting).
     snapRef.current = false
     framingRef.current = true
-  }, [activeCategory, reducedMotion])
+  }, [activeCategory, framings, reducedMotion])
 
   // `state.camera` / `state.controls` come from the frame callback (not a hook
   // return), so mutating them here is allowed and reads the live default controls.
@@ -144,6 +157,7 @@ function CameraFraming({
 export function CameraRig() {
   const reducedMotion = useReducedMotion()
   const activeCategory = useConfigurator((s) => s.activeCategory)
+  const framings = useConfigurator(selectActiveFramings)
   // `paused` gates auto-rotate (stays true for a grace period after a drag);
   // `interacting` is the live drag flag the framing driver watches.
   const [paused, setPaused] = useState(false)
@@ -192,6 +206,7 @@ export function CameraRig() {
       />
       <CameraFraming
         activeCategory={activeCategory}
+        framings={framings}
         reducedMotion={reducedMotion}
         interactingRef={interactingRef}
         onFramingChange={setFraming}

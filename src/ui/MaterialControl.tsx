@@ -1,28 +1,28 @@
 import { useId } from 'react'
-import { CASE_MATERIAL_LIST, type CaseMaterialId } from '../config/options'
-import { useConfigurator } from '../store/useConfigurator'
+import type { OptionItem } from '../products/types'
 
-/** Short descriptor of each finish, shown under the material name. */
-const MATERIAL_BLURB: Record<CaseMaterialId, string> = {
-  matte: 'Soft, glare-free',
-  glossy: 'Lacquered shine',
-  metallic: 'Mirror-like',
+export interface MaterialControlProps {
+  /** Accessible name for the radio group. */
+  ariaLabel: string
+  /** Currently selected option id. */
+  value: string
+  /** Selectable finishes (each option's `name` + `description` is shown). */
+  options: readonly OptionItem[]
+  onChange: (id: string) => void
 }
 
 /**
- * Case material selector as a native radio group (matte / glossy / metallic).
- * Native radios give full keyboard support (arrow keys, roving tabindex) for
- * free. Selecting a finish updates the case's PBR params in real time.
+ * Material selector as a native radio group. Native radios give full keyboard
+ * support (arrow keys, roving tabindex) for free. Presentational — the parent
+ * supplies the value, options and change handler.
  */
-export function MaterialControl() {
+export function MaterialControl({ ariaLabel, value, options, onChange }: MaterialControlProps) {
   const name = useId()
-  const caseMaterialId = useConfigurator((s) => s.caseMaterialId)
-  const setCaseMaterial = useConfigurator((s) => s.setCaseMaterial)
 
   return (
-    <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Case material">
-      {CASE_MATERIAL_LIST.map((material) => {
-        const active = material.id === caseMaterialId
+    <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={ariaLabel}>
+      {options.map((material) => {
+        const active = material.id === value
         const id = `${name}-${material.id}`
         return (
           <label
@@ -40,14 +40,14 @@ export function MaterialControl() {
               name={name}
               value={material.id}
               checked={active}
-              onChange={() => setCaseMaterial(material.id)}
+              onChange={() => onChange(material.id)}
               className="sr-only"
             />
             <span className="text-sm font-medium text-zinc-800 dark:text-white/90">
               {material.name}
             </span>
             <span className="text-[0.68rem] leading-tight text-zinc-500 dark:text-white/40">
-              {MATERIAL_BLURB[material.id]}
+              {material.description}
             </span>
           </label>
         )

@@ -1,22 +1,28 @@
 import { useId } from 'react'
-import { CASE_COLOR_PRESETS } from '../config/options'
-import { useConfigurator } from '../store/useConfigurator'
+import type { OptionItem } from '../products/types'
 
 /** Normalise a colour to lowercase `#rrggbb` for reliable comparison. */
 function normalizeHex(hex: string): string {
   return hex.trim().toLowerCase()
 }
 
+export interface ColorControlProps {
+  /** Current `#rrggbb` colour. */
+  value: string
+  /** Called with the new colour (custom picker or a preset swatch). */
+  onChange: (color: string) => void
+  /** Curated preset swatches (each option's `swatch`/`id` is its colour). */
+  presets: readonly OptionItem[]
+}
+
 /**
- * Case colour picker: a native `<input type="color">` plus a row of curated
- * preset swatches. Both write straight to the store, updating the 3D case in
- * real time.
+ * Colour picker: a native `<input type="color">` plus a row of curated preset
+ * swatches. Presentational — the parent supplies the value and change handler, so
+ * it can be reused by any product's colour category.
  */
-export function ColorControl() {
+export function ColorControl({ value, onChange, presets }: ColorControlProps) {
   const inputId = useId()
-  const caseColor = useConfigurator((s) => s.caseColor)
-  const setCaseColor = useConfigurator((s) => s.setCaseColor)
-  const current = normalizeHex(caseColor)
+  const current = normalizeHex(value)
 
   return (
     <div className="flex flex-col gap-3">
@@ -24,13 +30,13 @@ export function ColorControl() {
         <label
           htmlFor={inputId}
           className="relative h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-lg ring-1 ring-black/15 transition hover:ring-black/30 dark:ring-white/15 dark:hover:ring-white/30"
-          style={{ backgroundColor: caseColor }}
+          style={{ backgroundColor: value }}
         >
           <input
             id={inputId}
             type="color"
             value={current}
-            onChange={(e) => setCaseColor(e.target.value)}
+            onChange={(e) => onChange(e.target.value)}
             className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
           />
         </label>
@@ -47,14 +53,15 @@ export function ColorControl() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Case colour presets">
-        {CASE_COLOR_PRESETS.map((preset) => {
-          const active = normalizeHex(preset.color) === current
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Colour presets">
+        {presets.map((preset) => {
+          const color = preset.swatch ?? preset.id
+          const active = normalizeHex(color) === current
           return (
             <button
-              key={preset.name}
+              key={preset.id}
               type="button"
-              onClick={() => setCaseColor(preset.color)}
+              onClick={() => onChange(color)}
               aria-pressed={active}
               title={preset.name}
               className={`h-8 w-8 rounded-md ring-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-white dark:focus-visible:ring-offset-black/60 ${
@@ -62,7 +69,7 @@ export function ColorControl() {
                   ? 'ring-2 ring-zinc-900 dark:ring-white'
                   : 'ring-black/15 hover:ring-black/40 dark:ring-white/15 dark:hover:ring-white/40'
               }`}
-              style={{ backgroundColor: preset.color }}
+              style={{ backgroundColor: color }}
             >
               <span className="sr-only">{preset.name}</span>
             </button>

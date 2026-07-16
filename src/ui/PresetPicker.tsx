@@ -1,9 +1,9 @@
 import { useShallow } from 'zustand/react/shallow'
-import { COLORWAYS, PRESETS, type Preset } from '../config/options'
-import { selectSelection, useConfigurator } from '../store/useConfigurator'
+import { COLORWAYS, PRESETS, type ConfigSelection, type Preset } from '../config/options'
+import { selectActiveSelection, useConfigurator } from '../store/useConfigurator'
 
 /** True when the current build matches every slice of `preset`. */
-function matches(preset: Preset, selection: ReturnType<typeof selectSelection>): boolean {
+function matches(preset: Preset, selection: ConfigSelection): boolean {
   const s = preset.selection
   return (
     selection.caseColor.toLowerCase() === s.caseColor.toLowerCase() &&
@@ -21,7 +21,7 @@ function matches(preset: Preset, selection: ReturnType<typeof selectSelection>):
  * `aria-pressed` reflects the preset the current build matches (if any).
  */
 export function PresetPicker() {
-  const selection = useConfigurator(useShallow(selectSelection))
+  const selection = useConfigurator(useShallow((s) => selectActiveSelection(s) as ConfigSelection))
   const applyPreset = useConfigurator((s) => s.applyPreset)
   const setActiveCategory = useConfigurator((s) => s.setActiveCategory)
 

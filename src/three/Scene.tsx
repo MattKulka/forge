@@ -1,14 +1,14 @@
-import { Suspense, useEffect } from 'react'
+import { Suspense, createElement, useEffect } from 'react'
 import { Canvas, type RootState, useThree } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
-import { useShallow } from 'zustand/react/shallow'
 import { CameraRig } from './CameraRig'
-import { Keyboard } from './Keyboard'
 import { Loader } from './Loader'
-import { useEasedKeyboardConfig } from './useEasedKeyboardConfig'
 import { useRenderer } from './rendererStore'
-import { selectKeyboardConfig, useConfigurator } from '../store/useConfigurator'
-import { useReducedMotion } from '../hooks/useReducedMotion'
+import {
+  selectActiveProduct,
+  selectActiveSelection,
+  useConfigurator,
+} from '../store/useConfigurator'
 
 /**
  * Studio lighting environment built entirely from Lightformers (no runtime HDRI
@@ -94,19 +94,19 @@ function Lights() {
 }
 
 /**
- * Bridges the configurator store to the 3D `<Keyboard>`. Subscribes only to the
- * primitive slices that affect geometry/materials (via `useShallow`) and memoises
- * the derived config, so a case-colour change re-renders just the keyboard.
+ * Bridges the configurator store to the active product's 3D model. Subscribes to
+ * the active product's `Model` (stable per product) and its selection separately,
+ * so an unrelated state change (theme, active category) never re-renders the model,
+ * and a selection change flows straight to it. Each product's `Model` owns its own
+ * derivation/easing (see the keyboard's `KeyboardModel`).
  */
-function ConfiguredKeyboard() {
-  // `useShallow` shallow-compares the derived config, so only an actual
-  // material/colour/switch/layout change updates the target.
-  const target = useConfigurator(useShallow(selectKeyboardConfig))
-  const reducedMotion = useReducedMotion()
-  // Colours + material params ease toward the target so preset swaps melt into
-  // place; layout (geometry) still swaps instantly.
-  const config = useEasedKeyboardConfig(target, reducedMotion)
-  return <Keyboard config={config} />
+function ConfiguredProduct() {
+  // The active product's model is a stable module-level component chosen by data
+  // (the registry), so it is rendered via `createElement` — a genuinely dynamic
+  // component, not one defined during render.
+  const model = useConfigurator((s) => selectActiveProduct(s).Model)
+  const selection = useConfigurator(selectActiveSelection)
+  return createElement(model, { selection })
 }
 
 function onCreated(state: RootState) {
@@ -149,7 +149,7 @@ export function Scene() {
         <Suspense fallback={null}>
           <StudioEnvironment />
           <Lights />
-          <ConfiguredKeyboard />
+          <ConfiguredProduct />
           <ContactShadows
             position={[0, 0.001, 0]}
             scale={9}

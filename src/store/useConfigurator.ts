@@ -1,15 +1,15 @@
 /**
  * The configurator store: the single source of truth for the current build.
  *
- * State holds id-referenced selections (`caseMaterialId`, `colorwayId`, …) plus
- * some UI state (`activeCategory`, `theme`). Concrete render parameters are never
- * stored — they are derived on demand from the option catalogue via
- * {@link deriveKeyboardConfig} (for the 3D scene) and {@link computePrice} (for
- * the price), keeping the id → params mapping in exactly one place.
+ * The store is generic over {@link ProductDefinition}s. It holds the active product
+ * id, a per-product selection map (id-referenced options, seeded from each
+ * product's `defaultSelection`) and some UI state (`activeCategory`, `theme`).
+ * Concrete render parameters are never stored — the keyboard's are derived on
+ * demand from the option catalogue via {@link deriveKeyboardConfig}, keeping the
+ * id → params mapping in exactly one place.
  */
 
 import { create } from 'zustand'
-import type { KeyboardSize } from '../config/keyboard'
 import {
   BASE_CONFIG,
   CASE_MATERIALS,
@@ -21,65 +21,53 @@ import {
   type ConfigSelection,
   type SwitchTypeId,
 } from '../config/options'
-import { computePrice } from '../lib/pricing'
-import { DEFAULT_CONFIG, type KeyboardConfig } from '../three/keyboardConfig'
+import { DEFAULT_PRODUCT_ID, PRODUCTS, getProduct, type ErasedProduct } from '../products/registry'
+import type { Framing } from '../products/types'
+
+// The keyboard's id → render-params mapping lives with the keyboard product; it is
+// re-exported here so it stays part of the store's documented public surface (and
+// keeps existing import paths stable) without the store depending on the 3D model.
+export { deriveKeyboardConfig } from '../products/keyboard/deriveConfig'
 
 export type Theme = 'light' | 'dark'
 
 export interface ConfiguratorState {
-  // --- Selection ---
-  caseColor: string
-  caseMaterialId: CaseMaterialId
-  colorwayId: ColorwayId
-  switchTypeId: SwitchTypeId
-  layout: KeyboardSize
+  // --- Product + selection ---
+  /** Id of the product currently being configured. */
+  activeProductId: string
+  /** Per-product selection, keyed by product id. Values are that product's selection. */
+  selections: Record<string, unknown>
   // --- UI ---
   activeCategory: string | null
   theme: Theme
   // --- Actions ---
-  setCaseColor: (color: string) => void
-  setCaseMaterial: (id: CaseMaterialId) => void
-  setColorway: (id: ColorwayId) => void
-  setSwitchType: (id: SwitchTypeId) => void
-  setLayout: (layout: KeyboardSize) => void
+  /** Set the option for `categoryId` on the active product's selection. */
+  setOption: (categoryId: string, value: unknown) => void
+  /** Switch product; resets `activeCategory` to the new product's first category. */
+  setActiveProduct: (id: string) => void
   setActiveCategory: (category: string | null) => void
   setTheme: (theme: Theme) => void
+  /** Apply one of the active product's presets to its selection. */
   applyPreset: (presetId: string) => void
 }
 
 /**
- * Dev-only: read initial selection overrides from the URL query so headless
- * screenshot tooling (`scripts/shot.mjs --query`) can drive a specific build
- * without touching source. Every value is validated against the option
- * catalogue, so an unknown id simply falls back to the {@link BASE_CONFIG}
- * default. No-op (and stripped) in production builds.
+ * Dev-only: read the keyboard's initial selection from the URL query so headless
+ * screenshot tooling can drive a specific build without touching source. Every
+ * value is validated against the option catalogue, so an unknown id falls back to
+ * the {@link BASE_CONFIG} default. Returns `null` outside dev (or SSR).
  */
-function initialSelection(): Pick<
-  ConfiguratorState,
-  'caseColor' | 'caseMaterialId' | 'colorwayId' | 'switchTypeId' | 'layout'
-> {
-  const base = {
-    caseColor: BASE_CONFIG.caseColor,
-    caseMaterialId: BASE_CONFIG.caseMaterial,
-    colorwayId: BASE_CONFIG.colorway,
-    switchTypeId: BASE_CONFIG.switchType,
-    layout: BASE_CONFIG.layout,
-  }
-  if (!import.meta.env.DEV || typeof window === 'undefined') return base
+function keyboardSelectionFromQuery(): ConfigSelection | null {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return null
 
   const params = new URLSearchParams(window.location.search)
+  const base: ConfigSelection = { ...BASE_CONFIG }
 
   // `?preset=` seeds the whole build (screenshot end-states); individual params
   // below still override it.
   const presetId = params.get('preset')
   const preset = presetId ? PRESETS.find((p) => p.id === presetId) : undefined
-  if (preset) {
-    base.caseColor = preset.selection.caseColor
-    base.caseMaterialId = preset.selection.caseMaterial
-    base.colorwayId = preset.selection.colorway
-    base.switchTypeId = preset.selection.switchType
-    base.layout = preset.selection.layout
-  }
+  if (preset) Object.assign(base, preset.selection)
 
   const layout = params.get('layout')
   const colorway = params.get('colorway')
@@ -89,26 +77,50 @@ function initialSelection(): Pick<
 
   return {
     caseColor: caseColor && /^#[0-9a-f]{6}$/i.test(caseColor) ? caseColor : base.caseColor,
-    caseMaterialId:
+    caseMaterial:
       material && Object.hasOwn(CASE_MATERIALS, material)
         ? (material as CaseMaterialId)
-        : base.caseMaterialId,
-    colorwayId:
-      colorway && Object.hasOwn(COLORWAYS, colorway) ? (colorway as ColorwayId) : base.colorwayId,
-    switchTypeId:
+        : base.caseMaterial,
+    colorway:
+      colorway && Object.hasOwn(COLORWAYS, colorway) ? (colorway as ColorwayId) : base.colorway,
+    switchType:
       switchType && Object.hasOwn(SWITCH_TYPES, switchType)
         ? (switchType as SwitchTypeId)
-        : base.switchTypeId,
+        : base.switchType,
     layout: layout === 'sixty' || layout === 'tkl' || layout === 'full' ? layout : base.layout,
   }
 }
 
-/** DEV-only `?category=` override so screenshots can capture a camera framing. */
-function initialCategory(): string {
-  if (!import.meta.env.DEV || typeof window === 'undefined') return 'case'
+/** DEV-only `?product=` override; validated against the registry. */
+function initialActiveProductId(): string {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return DEFAULT_PRODUCT_ID
+  const id = new URLSearchParams(window.location.search).get('product')
+  return id && PRODUCTS.some((p) => p.id === id) ? id : DEFAULT_PRODUCT_ID
+}
+
+/** Seed each product's selection from its `defaultSelection`, applying DEV overrides. */
+function initialSelections(): Record<string, unknown> {
+  const selections: Record<string, unknown> = {}
+  for (const product of PRODUCTS) selections[product.id] = product.defaultSelection
+  const keyboardOverride = keyboardSelectionFromQuery()
+  if (keyboardOverride) selections[DEFAULT_PRODUCT_ID] = keyboardOverride
+  return selections
+}
+
+/**
+ * Initial active category. Defaults to the active product's first category (which
+ * frames the hero shot). A DEV-only `?category=` override lets screenshots capture
+ * a specific camera framing; it accepts any of the active product's category ids,
+ * plus `presets`.
+ */
+function initialCategory(): string | null {
+  const product = getProduct(initialActiveProductId())
+  const fallback = product.categories[0]?.id ?? null
+  if (!import.meta.env.DEV || typeof window === 'undefined') return fallback
   const category = new URLSearchParams(window.location.search).get('category')
-  const allowed = ['case', 'keycaps', 'switch', 'layout', 'presets']
-  return category && allowed.includes(category) ? category : 'case'
+  if (!category) return fallback
+  const valid = category === 'presets' || product.categories.some((c) => c.id === category)
+  return valid ? category : fallback
 }
 
 const THEME_STORAGE_KEY = 'forge-theme'
@@ -134,102 +146,69 @@ export function initialTheme(): Theme {
 }
 
 export const useConfigurator = create<ConfiguratorState>((set) => ({
-  ...initialSelection(),
+  activeProductId: initialActiveProductId(),
+  selections: initialSelections(),
   activeCategory: initialCategory(),
   theme: initialTheme(),
 
-  setCaseColor: (caseColor) => set({ caseColor }),
-  setCaseMaterial: (caseMaterialId) => set({ caseMaterialId }),
-  setColorway: (colorwayId) => set({ colorwayId }),
-  setSwitchType: (switchTypeId) => set({ switchTypeId }),
-  setLayout: (layout) => set({ layout }),
+  setOption: (categoryId, value) =>
+    set((state) => {
+      const product = getProduct(state.activeProductId)
+      const category = product.categories.find((c) => c.id === categoryId)
+      if (!category) return {}
+      const current = state.selections[state.activeProductId] as Record<string, unknown>
+      return {
+        selections: {
+          ...state.selections,
+          [state.activeProductId]: { ...current, [category.selectionKey]: value },
+        },
+      }
+    }),
+
+  setActiveProduct: (id) =>
+    set((state) => {
+      if (id === state.activeProductId) return {}
+      const product = PRODUCTS.find((p) => p.id === id)
+      if (!product) return {}
+      return {
+        activeProductId: product.id,
+        // Re-frame the camera to the new product's hero (its first category).
+        activeCategory: product.categories[0]?.id ?? null,
+      }
+    }),
+
   setActiveCategory: (activeCategory) => set({ activeCategory }),
   setTheme: (theme) => set({ theme }),
-  applyPreset: (presetId) => {
-    const preset = PRESETS.find((p) => p.id === presetId)
-    if (!preset) return
-    const { caseColor, caseMaterial, colorway, switchType, layout } = preset.selection
-    set({
-      caseColor,
-      caseMaterialId: caseMaterial,
-      colorwayId: colorway,
-      switchTypeId: switchType,
-      layout,
-    })
-  },
+
+  applyPreset: (presetId) =>
+    set((state) => {
+      const product = getProduct(state.activeProductId)
+      const preset = product.presets.find((p) => p.id === presetId)
+      if (!preset) return {}
+      return {
+        selections: { ...state.selections, [state.activeProductId]: preset.selection },
+      }
+    }),
 }))
 
-// --- Derivations -------------------------------------------------------------
+// --- Selectors ---------------------------------------------------------------
 
-/** The current selection as the id-referenced shape the pricing engine wants. */
-export function selectSelection(state: ConfiguratorState): ConfigSelection {
-  return {
-    caseColor: state.caseColor,
-    caseMaterial: state.caseMaterialId,
-    colorway: state.colorwayId,
-    switchType: state.switchTypeId,
-    layout: state.layout,
-  }
+/** The active product definition (with its selection type erased). */
+export function selectActiveProduct(state: ConfiguratorState): ErasedProduct {
+  return getProduct(state.activeProductId)
 }
 
-/** Darken a `#rrggbb` colour by a factor in [0, 1] (used for the inner plate). */
-function darken(hex: string, factor: number): string {
-  const match = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
-  if (!match) return hex
-  const num = Number.parseInt(match[1], 16)
-  const r = Math.round(((num >> 16) & 0xff) * factor)
-  const g = Math.round(((num >> 8) & 0xff) * factor)
-  const b = Math.round((num & 0xff) * factor)
-  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`
+/** The active product's current selection (typed `unknown`; cast per product). */
+export function selectActiveSelection(state: ConfiguratorState): unknown {
+  return state.selections[state.activeProductId]
 }
 
-/**
- * Map the primitive selection slices to the concrete {@link KeyboardConfig} the
- * `<Keyboard>` renders. Kept as a pure function of the individual fields (not the
- * whole state) so callers can subscribe to just these slices and memoise safely.
- */
-export function deriveKeyboardConfig(input: {
-  caseColor: string
-  caseMaterialId: CaseMaterialId
-  colorwayId: ColorwayId
-  switchTypeId: SwitchTypeId
-  layout: KeyboardSize
-}): KeyboardConfig {
-  const material = CASE_MATERIALS[input.caseMaterialId]
-  const colorway = COLORWAYS[input.colorwayId]
-  const switchType = SWITCH_TYPES[input.switchTypeId]
-
-  return {
-    layout: input.layout,
-    caseColor: input.caseColor,
-    plateColor: darken(input.caseColor, 0.62),
-    keycapColor: colorway.baseColor,
-    accentColor: colorway.accentColor,
-    switchAccentColor: switchType.accentColor,
-    caseRoughness: material.roughness,
-    caseMetalness: material.metalness,
-    caseClearcoat: material.clearcoat,
-    caseClearcoatRoughness: material.clearcoatRoughness,
-    keycapMaterial: DEFAULT_CONFIG.keycapMaterial,
-  }
+/** The active product's camera framings (keyed by category id, plus `hero`). */
+export function selectActiveFramings(state: ConfiguratorState): Record<string, Framing> {
+  return getProduct(state.activeProductId).framings
 }
 
-/**
- * Full derived KeyboardConfig for the current store state — the single mapping
- * the 3D scene subscribes to (via `useShallow`, so an unrelated slice change like
- * the theme recomputes this but shallow-compares equal and skips a re-render).
- */
-export function selectKeyboardConfig(state: ConfiguratorState): KeyboardConfig {
-  return deriveKeyboardConfig({
-    caseColor: state.caseColor,
-    caseMaterialId: state.caseMaterialId,
-    colorwayId: state.colorwayId,
-    switchTypeId: state.switchTypeId,
-    layout: state.layout,
-  })
-}
-
-/** Current build price for the store state. */
+/** Current build price, delegated to the active product's pricing function. */
 export function selectPrice(state: ConfiguratorState): number {
-  return computePrice(selectSelection(state))
+  return getProduct(state.activeProductId).price(state.selections[state.activeProductId])
 }
