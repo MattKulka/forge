@@ -4,6 +4,7 @@ import {
   MUG_DEFAULT,
   MUG_GLAZES,
   MUG_HANDLES,
+  MUG_SIZES,
   type MugSelection,
 } from './options'
 import { priceMug } from './pricing'
@@ -46,9 +47,7 @@ describe('priceMug', () => {
       BASE_PRICE_MUG +
         MUG_GLAZES.metallic.priceDelta +
         MUG_HANDLES.none.priceDelta +
-        // large size delta
-        priceMug({ ...MUG_DEFAULT, size: 'large' }) -
-        BASE_PRICE_MUG,
+        MUG_SIZES.large.priceDelta,
     )
   })
 })

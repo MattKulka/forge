@@ -34,8 +34,9 @@ function selectionMatches(
  * product-supplied `preset.preview` split swatch (falling back to a neutral swatch)
  * and applies the whole selection at once — the price tweens, colours ease into
  * place, and the camera frames the model. `aria-pressed` reflects the preset the
- * current build matches (a generic deep compare against the active selection), so
- * this works for the keyboard, the mug, and any future product with no changes.
+ * current build matches (a case-insensitive shallow compare against the active
+ * selection — selections are flat records of primitives), so this works for the
+ * keyboard, the mug, and any future flat-selection product with no changes.
  */
 export function PresetPicker() {
   const presets = useConfigurator(useShallow((s) => selectActiveProduct(s).presets))

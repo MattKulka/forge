@@ -31,16 +31,6 @@ const HANDLE_REACH = 0.52
 /** Radius of the swept handle tube. */
 const HANDLE_TUBE = 0.1
 
-/** Top radius of the mug body for a given size (used to place the handle + camera). */
-export function mugTopRadius(size: MugSizeId): number {
-  return R_OUTER * MUG_SIZES[size].radiusScale
-}
-
-/** Overall mug height for a given size (used to frame the camera). */
-export function mugHeight(size: MugSizeId): number {
-  return HEIGHT * MUG_SIZES[size].heightScale
-}
-
 // --- Lathe profiles ----------------------------------------------------------
 
 /**
