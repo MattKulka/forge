@@ -90,5 +90,11 @@ export function CategoryControl({ category }: { category: OptionCategory }) {
     case 'toggle':
       // Implemented in Milestone C.
       return null
+
+    default: {
+      // Exhaustiveness guard: adding a ControlKind without a case is a compile error.
+      const _exhaustive: never = category.kind
+      return _exhaustive
+    }
   }
 }

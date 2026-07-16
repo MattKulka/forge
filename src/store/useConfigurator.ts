@@ -101,7 +101,9 @@ function initialActiveProductId(): string {
 /** Seed each product's selection from its `defaultSelection`, applying DEV overrides. */
 function initialSelections(): Record<string, unknown> {
   const selections: Record<string, unknown> = {}
-  for (const product of PRODUCTS) selections[product.id] = product.defaultSelection
+  // Copy each default so a later in-place write can't corrupt the shared constant.
+  for (const product of PRODUCTS)
+    selections[product.id] = { ...(product.defaultSelection as Record<string, unknown>) }
   const keyboardOverride = keyboardSelectionFromQuery()
   if (keyboardOverride) selections[DEFAULT_PRODUCT_ID] = keyboardOverride
   return selections
@@ -186,7 +188,11 @@ export const useConfigurator = create<ConfiguratorState>((set) => ({
       const preset = product.presets.find((p) => p.id === presetId)
       if (!preset) return {}
       return {
-        selections: { ...state.selections, [state.activeProductId]: preset.selection },
+        selections: {
+          ...state.selections,
+          // Copy so the shared preset constant can never be mutated in place.
+          [state.activeProductId]: { ...(preset.selection as Record<string, unknown>) },
+        },
       }
     }),
 }))

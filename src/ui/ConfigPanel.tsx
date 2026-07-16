@@ -110,14 +110,15 @@ function DesktopPanel() {
   return (
     <>
       <motion.aside
-        aria-hidden={collapsed}
+        // `inert` when collapsed removes the (off-canvas) panel from pointer
+        // events, the tab order AND the accessibility tree in one attribute —
+        // so keyboard focus can't escape into the hidden controls.
+        inert={collapsed || undefined}
         initial={reduced ? false : { opacity: 0, x: 32 }}
         animate={{ opacity: collapsed ? 0 : 1, x: collapsed ? PANEL_HIDDEN_X : 0 }}
         transition={reduced ? { duration: 0 } : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         aria-label="Keyboard configurator"
-        className={`absolute right-4 top-4 bottom-4 z-10 flex w-[20rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-black/10 bg-white/70 shadow-xl shadow-black/10 backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/70 dark:shadow-2xl dark:shadow-black/50 ${
-          collapsed ? 'pointer-events-none' : 'pointer-events-auto'
-        }`}
+        className="pointer-events-auto absolute right-4 top-4 bottom-4 z-10 flex w-[20rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-black/10 bg-white/70 shadow-xl shadow-black/10 backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/70 dark:shadow-2xl dark:shadow-black/50"
       >
         <header className="flex flex-col gap-4 border-b border-black/10 px-6 py-5 dark:border-white/10">
           <div className="flex items-start justify-between gap-3">
@@ -288,7 +289,12 @@ function MobileSheet() {
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-7 overflow-y-auto border-t border-black/5 px-5 pb-6 pt-5 dark:border-white/5">
+      <div
+        // Below-the-fold controls are off-screen when the sheet is collapsed;
+        // `inert` keeps keyboard focus from tabbing into them.
+        inert={!expanded || undefined}
+        className="flex flex-1 flex-col gap-7 overflow-y-auto border-t border-black/5 px-5 pb-6 pt-5 dark:border-white/5"
+      >
         <ConfigSections />
         <ExportButton className="w-full" />
       </div>
