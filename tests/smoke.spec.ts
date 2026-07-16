@@ -110,8 +110,10 @@ test.describe('Forge multi-product', () => {
   test('the desktop panel collapses to a rail and expands back', async ({ page }) => {
     await page.goto('/')
 
-    // The panel (an aside) and its collapse control start visible on desktop.
-    const panel = page.locator('aside[aria-label="Keyboard configurator"]')
+    // The panel (an aside landmark) and its collapse control start visible on
+    // desktop. Target the landmark role, not the product-specific aria-label, so
+    // this test doesn't couple to which product happens to be active.
+    const panel = page.getByRole('complementary')
     const collapse = page.getByRole('button', { name: 'Collapse configurator' })
     await expect(collapse).toBeVisible()
     await expect(panel).not.toHaveAttribute('inert', /.*/)

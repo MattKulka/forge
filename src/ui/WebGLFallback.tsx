@@ -2,12 +2,13 @@
  * Graceful fallback shown when WebGL is unavailable (old browser, disabled GPU,
  * blocked context). Instead of crashing on `<Canvas>` mount, we present a
  * tasteful message and the configurator's feature list. Themed for light and
- * dark to match the rest of the UI.
+ * dark to match the rest of the UI. Copy is product-agnostic (the app configures
+ * a keyboard, a mug and a desk lamp).
  */
 const FEATURES = [
   'Real-time 3D preview with studio lighting',
-  'Custom case colours, materials and keycap colourways',
-  'Switch types, layouts and curated preset builds',
+  'Configure a keyboard, a coffee mug or a desk lamp',
+  'Custom colours, materials, finishes and curated presets',
   'Live pricing and one-click build screenshots',
 ]
 
@@ -20,8 +21,8 @@ export function WebGLFallback() {
         </p>
         <h1 className="mt-2 text-2xl font-semibold">3D preview unavailable</h1>
         <p className="mt-3 text-sm leading-relaxed text-zinc-600 dark:text-white/60">
-          Your browser or device doesn&rsquo;t support WebGL, which Forge needs to render the
-          interactive keyboard. Try a recent version of Chrome, Edge, Firefox or Safari with
+          Your browser or device doesn&rsquo;t support WebGL, which Forge needs to render its
+          interactive 3D products. Try a recent version of Chrome, Edge, Firefox or Safari with
           hardware acceleration enabled.
         </p>
 
