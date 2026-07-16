@@ -7,6 +7,7 @@ import { MaterialControl } from './MaterialControl'
 import { OptionButtons } from './OptionButtons'
 import { RadioGroup } from './RadioGroup'
 import { SwatchTile } from './SwatchTile'
+import { ToggleControl } from './ToggleControl'
 
 /** Read one field of the active product's selection (subscribed per-field). */
 function selectField(categoryKey: string) {
@@ -27,6 +28,12 @@ export function CategoryControl({ category }: { category: OptionCategory }) {
   const setOption = useConfigurator((s) => s.setOption)
   const onChange = useCallback(
     (next: string) => setOption(category.id, next),
+    [setOption, category.id],
+  )
+  // The toggle writes a boolean, not a string. `setOption` stores `unknown`, so the
+  // generic write path carries the boolean straight through with no coercion.
+  const onToggle = useCallback(
+    (next: boolean) => setOption(category.id, next),
     [setOption, category.id],
   )
 
@@ -88,8 +95,9 @@ export function CategoryControl({ category }: { category: OptionCategory }) {
       )
 
     case 'toggle':
-      // Implemented in Milestone C.
-      return null
+      // Read the boolean directly from the (unknown) selection value — no string
+      // coercion — and write it back through the generic boolean path.
+      return <ToggleControl label={category.label} checked={value === true} onChange={onToggle} />
 
     default: {
       // Exhaustiveness guard: adding a ControlKind without a case is a compile error.

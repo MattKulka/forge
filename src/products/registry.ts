@@ -5,6 +5,7 @@
  */
 
 import { keyboardProduct } from './keyboard'
+import { lampProduct } from './lamp'
 import { mugProduct } from './mug'
 import { eraseProduct, type ErasedProduct } from './types'
 
@@ -12,6 +13,7 @@ import { eraseProduct, type ErasedProduct } from './types'
 export const PRODUCTS: readonly ErasedProduct[] = [
   eraseProduct(keyboardProduct),
   eraseProduct(mugProduct),
+  eraseProduct(lampProduct),
 ]
 
 /** The product loaded by default (also the fallback for an unknown id). */

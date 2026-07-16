@@ -31,6 +31,16 @@ import {
   type MugSelection,
   type MugSizeId,
 } from '../products/mug/options'
+import {
+  LAMP_DEFAULT,
+  LAMP_FINISHES,
+  LAMP_POSTURES,
+  LAMP_WARMTHS,
+  type LampFinishId,
+  type LampPostureId,
+  type LampSelection,
+  type LampWarmthId,
+} from '../products/lamp/options'
 import { DEFAULT_PRODUCT_ID, PRODUCTS, getProduct, type ErasedProduct } from '../products/registry'
 import type { Framing } from '../products/types'
 
@@ -121,12 +131,48 @@ function mugSelectionFromQuery(): MugSelection | null {
 
   return {
     bodyColor: isHex(bodyColor) ? bodyColor : MUG_DEFAULT.bodyColor,
-    glaze:
-      glaze && Object.hasOwn(MUG_GLAZES, glaze) ? (glaze as MugGlazeId) : MUG_DEFAULT.glaze,
+    glaze: glaze && Object.hasOwn(MUG_GLAZES, glaze) ? (glaze as MugGlazeId) : MUG_DEFAULT.glaze,
     size: size && Object.hasOwn(MUG_SIZES, size) ? (size as MugSizeId) : MUG_DEFAULT.size,
     handle:
       handle && Object.hasOwn(MUG_HANDLES, handle) ? (handle as MugHandleId) : MUG_DEFAULT.handle,
     interiorColor: isHex(interiorColor) ? interiorColor : MUG_DEFAULT.interiorColor,
+  }
+}
+
+/**
+ * Dev-only: read the lamp's initial selection from the URL query so headless
+ * screenshot tooling can drive a specific lamp (each finish / warmth / posture /
+ * shade colour, plus on/off) without touching source. Every value is validated
+ * against the lamp option catalogue, so an unknown id falls back to
+ * {@link LAMP_DEFAULT}. Returns `null` outside dev (or SSR).
+ */
+function lampSelectionFromQuery(): LampSelection | null {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return null
+
+  const params = new URLSearchParams(window.location.search)
+  const finish = params.get('finish')
+  const warmth = params.get('warmth')
+  const posture = params.get('posture')
+  const shadeColor = params.get('shadeColor')
+  const on = params.get('on')
+  const isHex = (v: string | null): v is string => v !== null && /^#[0-9a-f]{6}$/i.test(v)
+
+  return {
+    bodyFinish:
+      finish && Object.hasOwn(LAMP_FINISHES, finish)
+        ? (finish as LampFinishId)
+        : LAMP_DEFAULT.bodyFinish,
+    shadeColor: isHex(shadeColor) ? shadeColor : LAMP_DEFAULT.shadeColor,
+    warmth:
+      warmth && Object.hasOwn(LAMP_WARMTHS, warmth)
+        ? (warmth as LampWarmthId)
+        : LAMP_DEFAULT.warmth,
+    // `on` defaults to the catalogue default unless explicitly set to `false`/`true`.
+    on: on === null ? LAMP_DEFAULT.on : on !== 'false' && on !== '0',
+    posture:
+      posture && Object.hasOwn(LAMP_POSTURES, posture)
+        ? (posture as LampPostureId)
+        : LAMP_DEFAULT.posture,
   }
 }
 
@@ -147,6 +193,8 @@ function initialSelections(): Record<string, unknown> {
   if (keyboardOverride) selections[DEFAULT_PRODUCT_ID] = keyboardOverride
   const mugOverride = mugSelectionFromQuery()
   if (mugOverride) selections.mug = mugOverride
+  const lampOverride = lampSelectionFromQuery()
+  if (lampOverride) selections.lamp = lampOverride
   return selections
 }
 
