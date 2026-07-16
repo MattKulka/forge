@@ -51,6 +51,15 @@ export { deriveKeyboardConfig } from '../products/keyboard/deriveConfig'
 
 export type Theme = 'light' | 'dark'
 
+/**
+ * Validates a `#rrggbb` colour string from a DEV query override (nullable — the
+ * param may be absent). Shared by the keyboard / mug / lamp query parsers so the
+ * hex pattern lives in exactly one place.
+ */
+function isHexColor(value: string | null): value is string {
+  return value !== null && /^#[0-9a-f]{6}$/i.test(value)
+}
+
 export interface ConfiguratorState {
   // --- Product + selection ---
   /** Id of the product currently being configured. */
@@ -96,7 +105,7 @@ function keyboardSelectionFromQuery(): ConfigSelection | null {
   const caseColor = params.get('caseColor')
 
   return {
-    caseColor: caseColor && /^#[0-9a-f]{6}$/i.test(caseColor) ? caseColor : base.caseColor,
+    caseColor: isHexColor(caseColor) ? caseColor : base.caseColor,
     caseMaterial:
       material && Object.hasOwn(CASE_MATERIALS, material)
         ? (material as CaseMaterialId)
@@ -127,15 +136,14 @@ function mugSelectionFromQuery(): MugSelection | null {
   const handle = params.get('handle')
   const bodyColor = params.get('bodyColor')
   const interiorColor = params.get('interiorColor')
-  const isHex = (v: string | null): v is string => v !== null && /^#[0-9a-f]{6}$/i.test(v)
 
   return {
-    bodyColor: isHex(bodyColor) ? bodyColor : MUG_DEFAULT.bodyColor,
+    bodyColor: isHexColor(bodyColor) ? bodyColor : MUG_DEFAULT.bodyColor,
     glaze: glaze && Object.hasOwn(MUG_GLAZES, glaze) ? (glaze as MugGlazeId) : MUG_DEFAULT.glaze,
     size: size && Object.hasOwn(MUG_SIZES, size) ? (size as MugSizeId) : MUG_DEFAULT.size,
     handle:
       handle && Object.hasOwn(MUG_HANDLES, handle) ? (handle as MugHandleId) : MUG_DEFAULT.handle,
-    interiorColor: isHex(interiorColor) ? interiorColor : MUG_DEFAULT.interiorColor,
+    interiorColor: isHexColor(interiorColor) ? interiorColor : MUG_DEFAULT.interiorColor,
   }
 }
 
@@ -155,14 +163,13 @@ function lampSelectionFromQuery(): LampSelection | null {
   const posture = params.get('posture')
   const shadeColor = params.get('shadeColor')
   const on = params.get('on')
-  const isHex = (v: string | null): v is string => v !== null && /^#[0-9a-f]{6}$/i.test(v)
 
   return {
     bodyFinish:
       finish && Object.hasOwn(LAMP_FINISHES, finish)
         ? (finish as LampFinishId)
         : LAMP_DEFAULT.bodyFinish,
-    shadeColor: isHex(shadeColor) ? shadeColor : LAMP_DEFAULT.shadeColor,
+    shadeColor: isHexColor(shadeColor) ? shadeColor : LAMP_DEFAULT.shadeColor,
     warmth:
       warmth && Object.hasOwn(LAMP_WARMTHS, warmth)
         ? (warmth as LampWarmthId)

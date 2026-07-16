@@ -34,3 +34,23 @@ html.dark body {
 html.dark :focus-visible {
   outline-color: #d4d4d8;
 }
+
+/*
+ * Reduced-motion guard for CSS-driven motion. The JS tweens (auto-rotate, camera
+ * framing, colour/material easing, price roll, panel slide) already read
+ * `useReducedMotion` and snap. This neutralises the remaining CSS transitions /
+ * animations — the toggle-knob and theme-knob slides, hover fades — so nothing
+ * moves when the user asks for no motion. Framer Motion drives its animations off
+ * the Web Animations API (not CSS `transition`), so it is unaffected here and
+ * continues to honour the setting via its own reduced-motion checks.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

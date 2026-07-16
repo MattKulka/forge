@@ -1,8 +1,12 @@
 // Headless GIF recorder for the README case study.
 //
-// Drives a scripted configuration session in headless Chromium (auto-rotate +
-// preset swaps + a colourway change) and assembles the captured frames into an
-// animated GIF with a pure-JS encoder (gifenc) — no ffmpeg, no native deps.
+// Drives a scripted MULTI-PRODUCT session in headless Chromium — configure the
+// keyboard (preset swap), switch to the mug and change its glaze, then switch to
+// the lamp and toggle the light + change its warmth — and assembles the captured
+// frames into an animated GIF with a pure-JS encoder (gifenc): no ffmpeg, no
+// native deps. Between scripted actions the scene keeps moving on its own (idle
+// auto-rotate, eased colour/material tweens, per-category camera re-framing, and
+// the lamp's light fade), so the reel shows the product abstraction in motion.
 //
 // Usage:
 //   node scripts/record.mjs [--out docs/media/forge-demo.gif] [--url http://localhost:5174]
@@ -86,24 +90,49 @@ async function main() {
     // Let the studio env + first frames settle so the opening frame is clean.
     await page.waitForTimeout(1500)
 
-    const clickButton = async (name) => {
-      await page.getByRole('button', { name, exact: true }).first().click()
+    // Apply a curated preset for the active product (scoped to the preset group so
+    // the name can't collide with a same-named colour swatch).
+    const applyPreset = async (name) => {
+      await page.getByRole('group', { name: 'Preset builds' }).getByRole('button', { name }).click()
     }
-    const clickColorway = async (name) => {
+    // Switch the active product via the ProductSwitcher radiogroup.
+    const switchProduct = async (name) => {
+      await page.getByRole('radiogroup', { name: 'Product' }).getByRole('radio', { name }).click()
+    }
+    // Pick an option from a named button-based radiogroup category (warmth, …),
+    // whose options are visible `role="radio"` buttons.
+    const pickOption = async (group, name) => {
+      await page.getByRole('radiogroup', { name: group }).getByRole('radio', { name }).click()
+    }
+    // Pick an option from a MaterialControl category (glaze, finish, …): those use
+    // native radios that are visually hidden (`sr-only`), so click the visible
+    // label text instead of the input.
+    const pickMaterial = async (group, name) => {
       await page
-        .getByRole('radiogroup', { name: 'Keycap colourway' })
-        .getByRole('radio', { name })
+        .getByRole('radiogroup', { name: group })
+        .getByText(name, { exact: true })
         .click()
+    }
+    // Flip the lamp's live Light switch (its checked state drives the scene).
+    const toggleLight = async () => {
+      await page.getByRole('switch', { name: 'Light' }).click()
     }
 
     // Timeline: at which frame index each scripted action fires. Between actions
-    // the scene keeps moving (idle auto-rotate + eased colour/camera tweens).
-    const TOTAL = 52
+    // the scene keeps moving (idle auto-rotate + eased colour/camera/light tweens).
+    const TOTAL = 64
     const actions = {
-      6: () => clickButton('Midnight'),
-      16: () => clickColorway('Lilac'),
-      26: () => clickButton('Retro'),
-      38: () => clickButton('Cream'),
+      // Keyboard: apply a preset — case, keycaps and material ease into place.
+      6: () => applyPreset('Midnight'),
+      // Mug: switch product (camera re-frames), colour it, then change the glaze.
+      18: () => switchProduct('Mug'),
+      24: () => applyPreset('Sage'),
+      31: () => pickMaterial('Glaze', 'Glossy glaze'),
+      // Lamp: switch product, toggle the light off then on, then warm the bulb.
+      40: () => switchProduct('Lamp'),
+      46: () => toggleLight(),
+      52: () => toggleLight(),
+      58: () => pickOption('Warmth', 'Warm'),
     }
 
     const frames = []

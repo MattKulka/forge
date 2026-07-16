@@ -5,6 +5,7 @@ import { MathUtils, type Vector3 } from 'three'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { selectActiveFramings, useConfigurator } from '../store/useConfigurator'
 import type { Framing } from '../products/types'
+import { ORBIT_LIMITS } from './orbitLimits'
 
 /**
  * Resolve the framing for a category from a product's framings: the category's own
@@ -195,10 +196,10 @@ export function CameraRig() {
         enablePan={false}
         enableDamping
         dampingFactor={0.08}
-        minDistance={2.2}
-        maxDistance={7}
-        minPolarAngle={0.2}
-        maxPolarAngle={Math.PI / 2 - 0.05}
+        minDistance={ORBIT_LIMITS.minDistance}
+        maxDistance={ORBIT_LIMITS.maxDistance}
+        minPolarAngle={ORBIT_LIMITS.minPolarAngle}
+        maxPolarAngle={ORBIT_LIMITS.maxPolarAngle}
         autoRotate={autoRotate}
         autoRotateSpeed={0.6}
         onStart={handleStart}
